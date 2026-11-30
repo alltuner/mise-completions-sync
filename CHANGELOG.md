@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.22](https://github.com/alltuner/mise-completions-sync/compare/v0.5.21...v0.5.22) (2026-11-30)
+
+
+### CI/CD Changes
+
+* publish checksums.txt with release binaries ([#200](https://github.com/alltuner/mise-completions-sync/issues/200)) ([d2ab855](https://github.com/alltuner/mise-completions-sync/commit/d2ab855a13b0cd8bdb12be274808025d0fb2cc49))
+
 ## [0.5.21](https://github.com/alltuner/mise-completions-sync/compare/v0.5.20...v0.5.21) (2026-11-24)
 
 
