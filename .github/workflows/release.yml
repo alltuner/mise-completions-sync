@@ -83,6 +83,25 @@ jobs:
           tag_name: ${{ needs.release-please.outputs.tag_name }}
           files: mise-completions-sync-${{ matrix.target }}.tar.gz
 
+  checksums:
+    needs: [release-please, build-binaries]
+    if: ${{ needs.release-please.outputs.release_created }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Generate and upload checksums.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          mkdir assets
+          cd assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "mise-completions-sync-*.tar.gz"
+          sha256sum mise-completions-sync-*.tar.gz > checksums.txt
+          cat checksums.txt
+          gh release upload "$TAG" checksums.txt --repo "$GITHUB_REPOSITORY" --clobber
+
   brew-formula:
     needs: [release-please, build-binaries]
     if: ${{ needs.release-please.outputs.release_created }}
