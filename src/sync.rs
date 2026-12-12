@@ -507,7 +507,8 @@ fn generate_completion(
     let filename = shells::completion_filename(shell, completion_output_name(tool_name, entry));
     let filepath = output_dir.join(&filename);
 
-    std::fs::write(&filepath, &output.stdout).map_err(|e| Error::WriteFile(filepath.clone(), e))?;
+    let contents = shells::completion_contents(shell, &output.stdout);
+    std::fs::write(&filepath, contents).map_err(|e| Error::WriteFile(filepath.clone(), e))?;
 
     Ok(filename)
 }
