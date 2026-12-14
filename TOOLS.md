@@ -5,9 +5,9 @@ Use this to identify tools that could be added to mise-completions-sync.
 
 ## Supported Tools
 
-Currently **116 tools** have completion support.
+Currently **132 tools** have completion support.
 
-See [docs/tools.md](docs/tools.md) for the full list with shell support details.
+See [docs/reference/supported-tools.md](docs/reference/supported-tools.md) for the full list with shell support details.
 
 ## Pending Tools (Candidates)
 
@@ -16,6 +16,7 @@ These tools are in mise's registry but not yet supported. They may have completi
 | Tool | Description | Status |
 |------|-------------|--------|
 | [1password](https://github.com/1password/cli) | Password manager developed by AgileBits Inc | Needs testing |
+| [7zip](https://github.com/ip7z/7zip) | 7-Zip is a file archiver with a high compressio... | Needs testing |
 | aapt2 | Android Asset Packaging Tool (aapt) | Needs testing |
 | [acli](https://github.com/atlassian.com/acli) | Software to interact with Atlassian Cloud from ... | Needs testing |
 | [act](https://github.com/nektos/act) | Run your GitHub Actions locally | Needs testing |
@@ -24,8 +25,11 @@ These tools are in mise's registry but not yet supported. They may have completi
 | [adr-tools](https://github.com/npryce/adr-tools) | Command-line tools for working with Architectur... | Needs testing |
 | ag | The Silver Searcher: A code searching tool simi... | Needs testing |
 | [age](https://github.com/FiloSottile/age) | A simple, modern and secure encryption tool (an... | Needs testing |
+| [age-plugin-se](https://github.com/remko/age-plugin-se) | age plugin for Apple's Secure Enclave, for age ... | Needs testing |
+| age-plugin-tpm | age plugin for TPM 2.0, for age identities whos... | Needs testing |
 | age-plugin-yubikey | age-plugin-yubikey is a plugin for age clients ... | Needs testing |
 | [agebox](https://github.com/slok/agebox) | Age based repository file encryption gitops tool | Needs testing |
+| [agent-browser](https://github.com/vercel-labs/agent-browser) | Browser automation CLI for AI agents | Needs testing |
 | [aichat](https://github.com/sigoden/aichat) | Use GPT-4(V), Gemini, LocalAI, Ollama and other... | Needs testing |
 | [aks-engine](https://github.com/Azure/aks-engine) | AKS Engine deploys and manages Kubernetes clust... | Needs testing |
 | allure | Allure Report is a popular open source tool for... | Needs testing |
@@ -35,6 +39,7 @@ These tools are in mise's registry but not yet supported. They may have completi
 | [amazon-ecr-credential-helper](https://github.com/awslabs/amazon-ecr-credential-helper) | Automatically gets credentials for Amazon ECR o... | Needs testing |
 | [amazon-ecs-cli](https://github.com/aws/amazon-ecs-cli) | The Amazon ECS CLI enables users to run their a... | Needs testing |
 | amp | An agentic coding tool built by Sourcegraph | Needs testing |
+| android-cli | Official Android command-line tool for creating... | Needs testing |
 | android-sdk | Android Command-line tools | Needs testing |
 | ansible | ansible python package contains the core runtim... | Needs testing |
 | ansible-core | ansible-core python package contains the core r... | Needs testing |
@@ -57,16 +62,11 @@ These tools are in mise's registry but not yet supported. They may have completi
 | [atlas](https://github.com/ariga/atlas) | A modern tool for managing database schemas | Needs testing |
 | [atlas-community](https://github.com/ariga/atlas) | A modern tool for managing database schemas (Co... | Needs testing |
 | [atmos](https://github.com/cloudposse/atmos) | Workflow automation tool for DevOps. Keep confi... | Needs testing |
-| [aube](https://github.com/jdx/aube) | A fast Node.js package manager | Needs testing |
+| [aube](https://github.com/aubepkg/aube) | A fast Node.js package manager | Needs testing |
 | auto-doc | GitHub action that turns your reusable workflow... | Needs testing |
 | aws-amplify | The AWS Amplify CLI is a toolchain for simplify... | Needs testing |
-| [aws-cli](https://github.com/aws/aws-cli) | The AWS Command Line Interface (AWS CLI v2) is ... | Needs testing |
-| [aws-copilot](https://github.com/aws/copilot-cli) | The AWS Copilot CLI is a tool for developers to... | Needs testing |
-| [aws-iam-authenticator](https://github.com/kubernetes-sigs/aws-iam-authenticator) | A tool to use AWS IAM credentials to authentica... | Needs testing |
-| [aws-nuke](https://github.com/ekristen/aws-nuke) | Remove all the resources from an AWS account | Needs testing |
-| [aws-sam](https://github.com/aws/aws-sam-cli) | CLI tool to build, test, debug, and deploy Serv... | Needs testing |
 
-*...and 787 more tools in mise registry*
+*...and 879 more tools in mise registry*
 
 ## Tools Without Completion Support
 

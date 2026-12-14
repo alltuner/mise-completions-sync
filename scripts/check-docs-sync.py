@@ -3,10 +3,10 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-# ABOUTME: Checks that docs/tools.md lists exactly the tools in registry.toml.
+# ABOUTME: Checks that docs/reference/supported-tools.md lists exactly the tools in registry.toml.
 # ABOUTME: Compares tool names only, so upstream description changes never fail it.
 """
-Checks docs/tools.md is in sync with registry.toml.
+Checks docs/reference/supported-tools.md is in sync with registry.toml.
 
 Usage: uv run scripts/check-docs-sync.py
 
@@ -37,7 +37,7 @@ def registry_tools() -> set[str]:
 def documented_tools() -> tuple[set[str], int | None]:
     tools = set()
     total = None
-    for line in (ROOT / "docs" / "tools.md").read_text().splitlines():
+    for line in (ROOT / "docs" / "reference" / "supported-tools.md").read_text().splitlines():
         if line.startswith("|-") or line.startswith("| Tool"):
             continue
         match = ROW.match(line)
@@ -61,20 +61,20 @@ def main() -> int:
     miscounted = documented_total != len(in_registry)
 
     if not undocumented and not stale and not miscounted:
-        print(f"docs/tools.md is in sync with registry.toml ({len(in_registry)} tools)")
+        print(f"docs/reference/supported-tools.md is in sync with registry.toml ({len(in_registry)} tools)")
         return 0
 
     if undocumented:
-        print("In registry.toml but missing from docs/tools.md:")
+        print("In registry.toml but missing from docs/reference/supported-tools.md:")
         for tool in sorted(undocumented):
             print(f"  + {tool}")
     if stale:
-        print("In docs/tools.md but no longer in registry.toml:")
+        print("In docs/reference/supported-tools.md but no longer in registry.toml:")
         for tool in sorted(stale):
             print(f"  - {tool}")
     if miscounted:
         print(
-            f"docs/tools.md says '**Total: {documented_total} tools**' "
+            f"docs/reference/supported-tools.md says '**Total: {documented_total} tools**' "
             f"but registry.toml has {len(in_registry)}"
         )
 

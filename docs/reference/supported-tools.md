@@ -1,8 +1,15 @@
-# Supported Tools
+---
+title: Supported tools
+description: The tools that misecompsync writes completions for, and the shells each one supports.
+sidebar:
+  order: 4
+---
 
-The following tools have shell completion support in mise-completions-sync.
+These tools have an entry in the built-in registry. Sync writes a file for a tool
+when mise has it installed. To add a tool that is not here, see
+[Registry format](/docs/reference/registry-format/) and [Add your own tools](/docs/guides/add-your-own-tools/).
 
-| Tool | Description | ZSH | Bash | Fish |
+| Tool | Description | Zsh | Bash | Fish |
 |------|-------------|-----|------|------|
 | [argocd](https://github.com/argoproj/argo-cd) | Declarative continuous deployment for Kubernetes | ✓ | ✓ | ✓ |
 | asdf-hishtory |  | ✓ | ✓ | ✓ |
@@ -139,72 +146,4 @@ The following tools have shell completion support in mise-completions-sync.
 
 **Total: 132 tools**
 
-## Shell Support Legend
-
-- **✓** = Full completion support
-- Empty = Not supported by the tool for this shell
-
-## Adding New Tools
-
-If a tool you use isn't listed:
-
-1. Check if the tool supports shell completions (`tool completion --help`)
-2. Add an entry to `registry.toml` using an existing pattern or explicit commands
-3. Test with `uv run scripts/validate-registry.py --installed-only`
-4. Submit a PR
-
-### Tools that need another binary
-
-Some tools shell out to a second binary to render completions, and fail
-when it is missing. `fnox`, for example, renders through `usage`. Name it
-with `requires` and it joins the same `mise x` invocation:
-
-```toml
-fnox = { requires = "usage", zsh = "fnox completion zsh" }
-```
-
-`requires` works on patterns too, when every tool sharing the pattern
-needs the same helper.
-
-### Tools that ship completion files
-
-Some tools have no completion command at all and instead ship the files
-in their download, like `hyperfine` and `killport`. Set `bundled = true`
-and give each shell the *filename* to look for instead of a command:
-
-```toml
-hyperfine = { bundled = true, zsh = "_hyperfine", bash = "hyperfine.bash", fish = "hyperfine.fish" }
-```
-
-The file is searched for by name beneath `mise where <tool>`, because the
-directory holding it encodes the version and platform
-(`hyperfine-v1.20.0-x86_64-apple-darwin/autocomplete`) and cannot be
-written down in advance. The shallowest match wins.
-
-### Tools whose binary has a different name
-
-A completion file is only loaded when it is named after the command the
-user types, so an entry keyed on a mise tool name that differs from its
-binary has to say so with `completion_name`. `television` installs `tv`:
-
-```toml
-television = { completion_name = "tv", zsh = "tv init zsh", bash = "tv init bash", fish = "tv init fish" }
-```
-
-Two entries may share one `completion_name` when the same binary is
-reachable under two mise tool names, as `rg` and `ripgrep` are. They write
-the same file, and `clean` keeps it while either one is installed.
-
-### Companion binaries
-
-Some mise tools install additional binaries that generate their own completions.
-Use an explicit entry with `provided_by` to link the binary to its mise tool:
-
-```toml
-uvx = { provided_by = "uv", zsh = "uvx --generate-shell-completion zsh", bash = "uvx --generate-shell-completion bash", fish = "uvx --generate-shell-completion fish" }
-```
-
-`provided_by` is a one-hop link and is supported only on explicit entries.
-Every sync includes a child whenever its provider is installed, and
-`misecompsync uv` syncs both `uv` and `uvx`. `misecompsync uvx` syncs only
-`uvx`.
+A tick means the tool prints a completion script for that shell. An empty cell means it does not.

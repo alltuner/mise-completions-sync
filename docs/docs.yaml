@@ -1,0 +1,4 @@
+# ABOUTME: The mise-completions site's only config for the All Tuner docs kit (see CONVENTIONS.md, section 2).
+# ABOUTME: Name and description come from the registry by slug, so they are not repeated here.
+slug: mise-completions
+repo: alltuner/mise-completions-sync

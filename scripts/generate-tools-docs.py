@@ -8,7 +8,7 @@
 """
 Generates the tools documentation from registry.toml.
 
-Usage: uv run scripts/generate-tools-docs.py > docs/tools.md
+Usage: uv run scripts/generate-tools-docs.py > docs/reference/supported-tools.md
 """
 
 import json
@@ -69,11 +69,21 @@ def main():
     tools = registry.get("tools", {})
     mise_registry = get_mise_registry()
 
-    print("# Supported Tools")
+    print("---")
+    print("title: Supported tools")
+    print(
+        "description: The tools that misecompsync writes completions for, "
+        "and the shells each one supports."
+    )
+    print("sidebar:")
+    print("  order: 4")
+    print("---")
     print()
-    print("The following tools have shell completion support in mise-completions-sync.")
+    print("These tools have an entry in the built-in registry. Sync writes a file for a tool")
+    print("when mise has it installed. To add a tool that is not here, see")
+    print("[Registry format](/docs/reference/registry-format/) and [Add your own tools](/docs/guides/add-your-own-tools/).")
     print()
-    print("| Tool | Description | ZSH | Bash | Fish |")
+    print("| Tool | Description | Zsh | Bash | Fish |")
     print("|------|-------------|-----|------|------|")
 
     for tool in sorted(tools.keys()):
@@ -113,85 +123,7 @@ def main():
     print()
     print(f"**Total: {len(tools)} tools**")
     print()
-    print("## Shell Support Legend")
-    print()
-    print("- **✓** = Full completion support")
-    print("- Empty = Not supported by the tool for this shell")
-    print()
-    print("## Adding New Tools")
-    print()
-    print("If a tool you use isn't listed:")
-    print()
-    print("1. Check if the tool supports shell completions (`tool completion --help`)")
-    print("2. Add an entry to `registry.toml` using an existing pattern or explicit commands")
-    print("3. Test with `uv run scripts/validate-registry.py --installed-only`")
-    print("4. Submit a PR")
-    print()
-    print("### Tools that need another binary")
-    print()
-    print("Some tools shell out to a second binary to render completions, and fail")
-    print("when it is missing. `fnox`, for example, renders through `usage`. Name it")
-    print("with `requires` and it joins the same `mise x` invocation:")
-    print()
-    print("```toml")
-    print('fnox = { requires = "usage", zsh = "fnox completion zsh" }')
-    print("```")
-    print()
-    print("`requires` works on patterns too, when every tool sharing the pattern")
-    print("needs the same helper.")
-    print()
-    print("### Tools that ship completion files")
-    print()
-    print("Some tools have no completion command at all and instead ship the files")
-    print("in their download, like `hyperfine` and `killport`. Set `bundled = true`")
-    print("and give each shell the *filename* to look for instead of a command:")
-    print()
-    print("```toml")
-    print(
-        'hyperfine = { bundled = true, zsh = "_hyperfine", '
-        'bash = "hyperfine.bash", fish = "hyperfine.fish" }'
-    )
-    print("```")
-    print()
-    print("The file is searched for by name beneath `mise where <tool>`, because the")
-    print("directory holding it encodes the version and platform")
-    print("(`hyperfine-v1.20.0-x86_64-apple-darwin/autocomplete`) and cannot be")
-    print("written down in advance. The shallowest match wins.")
-    print()
-    print("### Tools whose binary has a different name")
-    print()
-    print("A completion file is only loaded when it is named after the command the")
-    print("user types, so an entry keyed on a mise tool name that differs from its")
-    print("binary has to say so with `completion_name`. `television` installs `tv`:")
-    print()
-    print("```toml")
-    print(
-        'television = { completion_name = "tv", zsh = "tv init zsh", '
-        'bash = "tv init bash", fish = "tv init fish" }'
-    )
-    print("```")
-    print()
-    print("Two entries may share one `completion_name` when the same binary is")
-    print("reachable under two mise tool names, as `rg` and `ripgrep` are. They write")
-    print("the same file, and `clean` keeps it while either one is installed.")
-    print()
-    print("### Companion binaries")
-    print()
-    print("Some mise tools install additional binaries that generate their own completions.")
-    print("Use an explicit entry with `provided_by` to link the binary to its mise tool:")
-    print()
-    print("```toml")
-    print(
-        'uvx = { provided_by = "uv", zsh = "uvx --generate-shell-completion zsh", '
-        'bash = "uvx --generate-shell-completion bash", '
-        'fish = "uvx --generate-shell-completion fish" }'
-    )
-    print("```")
-    print()
-    print("`provided_by` is a one-hop link and is supported only on explicit entries.")
-    print("Every sync includes a child whenever its provider is installed, and")
-    print("`misecompsync uv` syncs both `uv` and `uvx`. `misecompsync uvx` syncs only")
-    print("`uvx`.")
+    print("A tick means the tool prints a completion script for that shell. An empty cell means it does not.")
 
 
 if __name__ == "__main__":
