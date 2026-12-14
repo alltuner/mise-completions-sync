@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.23](https://github.com/alltuner/mise-completions-sync/compare/v0.5.22...v0.5.23) (2026-12-14)
+
+
+### Documentation Updates
+
+* rebuild the site on the All Tuner docs kit ([#210](https://github.com/alltuner/mise-completions-sync/issues/210)) ([b883258](https://github.com/alltuner/mise-completions-sync/commit/b883258d865fd89f4b2a179d469c9b926d0137f3))
+
 ## [0.5.22](https://github.com/alltuner/mise-completions-sync/compare/v0.5.21...v0.5.22) (2026-12-14)
 
 
