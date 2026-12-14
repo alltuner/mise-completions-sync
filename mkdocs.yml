@@ -9,8 +9,8 @@ edit_uri: edit/main/docs/
 
 theme:
   name: material
-  logo: assets/logo.png
-  favicon: assets/logo.png
+  logo: https://brand.alltuner.com/logos/mise-completions-sync/carved/mark.svg
+  favicon: https://brand.alltuner.com/logos/mise-completions-sync/carved/favicon.ico
   palette:
     # Light mode
     - media: "(prefers-color-scheme: light)"
