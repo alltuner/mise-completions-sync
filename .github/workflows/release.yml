@@ -31,16 +31,25 @@ jobs:
       # Dispatch CI on each open release PR head so its required checks report.
       - name: Run CI on the release PR
         if: ${{ steps.release.outputs.release_created != 'true' }}
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # A failed lookup fails the step. A failed dispatch for one PR only warns,
+          # for example a release branch cut before ci.yml gained workflow_dispatch.
           gh pr list --state open --base main --label 'autorelease: pending' \
-            --json headRefName,headRefOid --jq '.[] | [.headRefName, .headRefOid] | @tsv' |
+            --json headRefName,headRefOid,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("release-please--")) | [.headRefName, .headRefOid] | @tsv' |
           while IFS=$'\t' read -r branch sha; do
-            runs=$(gh run list --workflow ci.yml --event workflow_dispatch --commit "$sha" --json databaseId --jq length)
+            if ! runs=$(gh run list --workflow ci.yml --event workflow_dispatch --commit "$sha" --json databaseId --jq length 2>&1); then
+              echo "::warning::Could not list CI runs for $branch: ${runs//$'\n'/ }"
+              continue
+            fi
             if [ "$runs" -eq 0 ]; then
-              gh workflow run ci.yml --ref "$branch"
+              if ! err=$(gh workflow run ci.yml --ref "$branch" 2>&1); then
+                echo "::warning::Could not dispatch CI on $branch: ${err//$'\n'/ }"
+              fi
             fi
           done
 
