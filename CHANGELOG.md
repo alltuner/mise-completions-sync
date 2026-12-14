@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.22](https://github.com/alltuner/mise-completions-sync/compare/v0.5.21...v0.5.22) (2026-12-14)
+
+
+### Features
+
+* **registry:** add stackit-cli ([#202](https://github.com/alltuner/mise-completions-sync/issues/202)) ([2b900d7](https://github.com/alltuner/mise-completions-sync/commit/2b900d77d974ad67d4515a3f800a8d8cab439df6))
+
+
+### Miscellaneous Chores
+
+* **deps:** update rust dependencies ([#199](https://github.com/alltuner/mise-completions-sync/issues/199)) ([ab090c9](https://github.com/alltuner/mise-completions-sync/commit/ab090c9eca438a1e613dc948ddcd58fc53d18bd5))
+
+
+### Documentation Updates
+
+* use the carved tool logo from brand.alltuner.com ([#205](https://github.com/alltuner/mise-completions-sync/issues/205)) ([4e7cfc6](https://github.com/alltuner/mise-completions-sync/commit/4e7cfc612dcc9956b307ec2b5ca7d666fce05f5d))
+* use the mise-completions logo path ([#208](https://github.com/alltuner/mise-completions-sync/issues/208)) ([eb11f89](https://github.com/alltuner/mise-completions-sync/commit/eb11f89d5f08793def5bf6dec76229afd2573e43))
+
+
+### CI/CD Changes
+
+* declare GITHUB_TOKEN permissions per job ([#206](https://github.com/alltuner/mise-completions-sync/issues/206)) ([a81650b](https://github.com/alltuner/mise-completions-sync/commit/a81650bc54be66963ed8d44e156fb3bd415aea7c))
+* publish checksums.txt with release binaries ([#200](https://github.com/alltuner/mise-completions-sync/issues/200)) ([d2ab855](https://github.com/alltuner/mise-completions-sync/commit/d2ab855a13b0cd8bdb12be274808025d0fb2cc49))
+* run CI on release-please PRs ([#207](https://github.com/alltuner/mise-completions-sync/issues/207)) ([1b3917d](https://github.com/alltuner/mise-completions-sync/commit/1b3917df2857b5a143ab7a8656bf698b25ff04cc))
+* run release-please with the release app token ([#209](https://github.com/alltuner/mise-completions-sync/issues/209)) ([1551ad1](https://github.com/alltuner/mise-completions-sync/commit/1551ad1eaaadfa3d903538b4b94b153334e36d2e))
+
 ## [0.5.21](https://github.com/alltuner/mise-completions-sync/compare/v0.5.20...v0.5.21) (2026-11-24)
 
 
