@@ -1,6 +1,6 @@
 ---
 tagline: Shell completions for every tool mise installs.
-lede: misecompsync writes Zsh, Bash and Fish completion files for the tools mise manages. Run it once, or add a mise hook so each new install gets its completions.
+lede: "`misecompsync` writes Zsh, Bash and Fish completion files for the tools mise manages. Run it once, or add a mise hook so each new install gets its completions."
 install:
   - label: Homebrew
     command: brew install alltuner/tap/mise-completions-sync
@@ -13,33 +13,57 @@ usage:
   lang: sh
   code: |
     misecompsync
-  caption: Writes a completion file for each installed mise tool in the registry, for each shell.
+  caption: Runs `misecompsync` to write a completion file for each installed mise tool in the registry, for each shell.
 demo:
-  terminal: |
-    # With uv, fd and kubectl installed in mise
-    $ misecompsync
-    Syncing completions for 4 tools...
+  - terminal: |
+      # With uv, fd and kubectl installed in mise
+      $ misecompsync
+      Syncing completions for 4 tools...
 
-    [zsh] -> ~/.local/share/mise-completions/zsh
-      fd -> _fd
-      kubectl -> _kubectl
-      uv -> _uv
-      uvx -> _uvx
+      [zsh] -> ~/.local/share/mise-completions/zsh
+        fd -> _fd
+        kubectl -> _kubectl
+        uv -> _uv
+        uvx -> _uvx
 
-    [bash] -> ~/.local/share/mise-completions/bash
-      fd -> fd
-      kubectl -> kubectl
-      uv -> uv
-      uvx -> uvx
+      [bash] -> ~/.local/share/mise-completions/bash
+        fd -> fd
+        kubectl -> kubectl
+        uv -> uv
+        uvx -> uvx
 
-    [fish] -> ~/.local/share/mise-completions/fish
-      fd -> fd.fish
-      kubectl -> kubectl.fish
-      uv -> uv.fish
-      uvx -> uvx.fish
+      [fish] -> ~/.local/share/mise-completions/fish
+        fd -> fd.fish
+        kubectl -> kubectl.fish
+        uv -> uv.fish
+        uvx -> uvx.fish
 
-    Done!
-  caption: Four files for each shell. uvx is a companion command, so it follows uv.
+      Done!
+    caption: Four files for each shell. `uvx` is a companion command, so it follows `uv`.
+facts:
+  - Written in Rust
+  - MIT licensed
+  - macOS and Linux
+  - Zsh, Bash and Fish
+steps:
+  - title: Install it
+    body: Use Homebrew, Cargo or mise. Release binaries exist for macOS and Linux.
+    code: |
+      brew install alltuner/tap/mise-completions-sync
+  - title: Run the first sync
+    body: It writes one completion file for each installed tool and shell. The command is `misecompsync`.
+    code: |
+      misecompsync
+  - title: Add the folder to your shell
+    body: Tell your shell where the files are. This is the line for Zsh. Put it in `~/.zshrc` before `compinit`. Getting started has Bash and Fish.
+    code: |
+      fpath=(${XDG_DATA_HOME:-$HOME/.local/share}/mise-completions/zsh $fpath)
+  - title: Add the mise hook
+    body: Put this in your global mise config. Each new install then gets its completions.
+    code: |
+      [hooks]
+      postinstall = "misecompsync --new-only --quiet"
+    lang: toml
 features:
   - title: One command, three shells
     body: Writes Zsh, Bash and Fish files in one run. Use `--shell` to pick shells, or name tools to sync only those.
