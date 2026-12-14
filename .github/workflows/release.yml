@@ -12,6 +12,7 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     permissions:
+      actions: write
       contents: write
       issues: write
       pull-requests: write
@@ -25,6 +26,23 @@ jobs:
         with:
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # Events made with GITHUB_TOKEN start no workflows, except workflow_dispatch.
+      # Dispatch CI on each open release PR head so its required checks report.
+      - name: Run CI on the release PR
+        if: ${{ steps.release.outputs.release_created != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh pr list --state open --base main --label 'autorelease: pending' \
+            --json headRefName,headRefOid --jq '.[] | [.headRefName, .headRefOid] | @tsv' |
+          while IFS=$'\t' read -r branch sha; do
+            runs=$(gh run list --workflow ci.yml --event workflow_dispatch --commit "$sha" --json databaseId --jq length)
+            if [ "$runs" -eq 0 ]; then
+              gh workflow run ci.yml --ref "$branch"
+            fi
+          done
 
   publish-crate:
     needs: release-please
