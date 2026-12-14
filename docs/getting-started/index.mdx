@@ -1,0 +1,109 @@
+---
+title: Getting started
+description: Install misecompsync, point your shell at its completion files and run the first sync.
+sidebar:
+  order: 1
+---
+
+## Requirements
+
+- [mise](https://mise.jdx.dev/), with at least one tool installed. `misecompsync` asks mise for the list of installed tools.
+- macOS or Linux, and Zsh, Bash or Fish.
+
+## Install
+
+<Install installers={[
+  { label: "Homebrew", command: "brew install alltuner/tap/mise-completions-sync" },
+  { label: "Cargo", command: "cargo install mise-completions-sync" },
+  { label: "mise", command: "mise use -g github:alltuner/mise-completions-sync" },
+]} />
+
+You can also download a binary from the [releases page](https://github.com/alltuner/mise-completions-sync/releases). Binaries exist for macOS (Apple silicon and Intel) and for Linux (x86_64 and aarch64).
+
+:::note[The command is misecompsync]
+The package is named `mise-completions-sync`, and it installs the command `misecompsync`. mise treats any binary named `mise-*` as mise itself, so a command with that prefix would never run.
+:::
+
+## Add the completion folder to your shell
+
+`misecompsync` writes one completion file per tool and shell. Tell your shell where to find them. Add the lines for your shell to its startup file.
+
+<Tabs syncKey="shell">
+<TabItem label="Zsh">
+
+Add this line to `~/.zshrc` before `compinit`.
+
+```sh title="~/.zshrc"
+fpath=(${XDG_DATA_HOME:-$HOME/.local/share}/mise-completions/zsh $fpath)
+```
+
+</TabItem>
+<TabItem label="Bash">
+
+```sh title="~/.bashrc"
+for f in ${XDG_DATA_HOME:-$HOME/.local/share}/mise-completions/bash/*; do
+  [[ -f "$f" ]] && source "$f"
+done
+```
+
+</TabItem>
+<TabItem label="Fish">
+
+```fish title="~/.config/fish/config.fish"
+set -gx fish_complete_path $fish_complete_path \
+  ~/.local/share/mise-completions/fish
+```
+
+</TabItem>
+</Tabs>
+
+These paths are the defaults. The Fish line assumes `XDG_DATA_HOME` is not set. To use other folders, see [Change the output folders](/docs/guides/change-the-output-folders/).
+
+## Run the first sync
+
+```sh
+misecompsync
+```
+
+It prints one line for each file it writes. Open a new shell to load the completions.
+
+<Terminal text={`$ misecompsync --shell zsh uv
+Syncing completions for 2 tools...
+
+[zsh] -> ~/.local/share/mise-completions/zsh
+  uv -> _uv
+  uvx -> _uvx
+
+Done!`} />
+
+`uv` also syncs `uvx`, because mise installs both commands together. See [Choose what to sync](/docs/guides/choose-what-to-sync/).
+
+## Keep it current
+
+After you install or update a tool, run `misecompsync` again, or let a mise hook do it. See [Sync on every install](/docs/guides/sync-on-every-install/).
+
+To update `misecompsync` itself, use the tool you installed it with.
+
+<Tabs syncKey="installer">
+<TabItem label="Homebrew">
+
+```sh
+brew upgrade mise-completions-sync
+```
+
+</TabItem>
+<TabItem label="Cargo">
+
+```sh
+cargo install --force mise-completions-sync
+```
+
+</TabItem>
+<TabItem label="mise">
+
+```sh
+mise upgrade github:alltuner/mise-completions-sync
+```
+
+</TabItem>
+</Tabs>

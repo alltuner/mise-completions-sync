@@ -1,0 +1,7 @@
+# ABOUTME: Redirects from the URLs of the old MkDocs site to the pages that replace them.
+# ABOUTME: Cloudflare Workers reads this file; a static file server ignores it.
+/how-it-works/ /docs/reference/how-it-works/ 301
+/tools/ /docs/reference/supported-tools/ 301
+/development/ https://github.com/alltuner/mise-completions-sync/blob/main/CONTRIBUTING.md 301
+/changelog/ /docs/changelog/ 301
+/sitemap.xml /sitemap-index.xml 301

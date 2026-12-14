@@ -7,7 +7,7 @@ Use this to identify tools that could be added to mise-completions-sync.
 
 Currently **116 tools** have completion support.
 
-See [docs/tools.md](docs/tools.md) for the full list with shell support details.
+See [docs/reference/supported-tools.md](docs/reference/supported-tools.md) for the full list with shell support details.
 
 ## Pending Tools (Candidates)
 

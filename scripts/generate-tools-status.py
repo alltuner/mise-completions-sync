@@ -96,7 +96,7 @@ def main():
     print()
     print(f"Currently **{len(supported)} tools** have completion support.")
     print()
-    print("See [docs/tools.md](docs/tools.md) for the full list with shell support details.")
+    print("See [docs/reference/supported-tools.md](docs/reference/supported-tools.md) for the full list with shell support details.")
     print()
 
     # Find candidate tools (popular tools that might have completions)
