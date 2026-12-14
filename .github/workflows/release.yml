@@ -11,47 +11,28 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
-    permissions:
-      actions: write
-      contents: write
-      issues: write
-      pull-requests: write
+    permissions: {}
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
     steps:
+      # Pull requests opened with GITHUB_TOKEN start no workflows. The app token does.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
       - uses: googleapis/release-please-action@v5
         id: release
         with:
+          token: ${{ steps.app-token.outputs.token }}
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
-
-      # Events made with GITHUB_TOKEN start no workflows, except workflow_dispatch.
-      # Dispatch CI on each open release PR head so its required checks report.
-      - name: Run CI on the release PR
-        if: ${{ steps.release.outputs.release_created != 'true' }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          # A failed lookup fails the step. A failed dispatch for one PR only warns,
-          # for example a release branch cut before ci.yml gained workflow_dispatch.
-          gh pr list --state open --base main --label 'autorelease: pending' \
-            --json headRefName,headRefOid,isCrossRepository \
-            --jq '.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("release-please--")) | [.headRefName, .headRefOid] | @tsv' |
-          while IFS=$'\t' read -r branch sha; do
-            if ! runs=$(gh run list --workflow ci.yml --event workflow_dispatch --commit "$sha" --json databaseId --jq length 2>&1); then
-              echo "::warning::Could not list CI runs for $branch: ${runs//$'\n'/ }"
-              continue
-            fi
-            if [ "$runs" -eq 0 ]; then
-              if ! err=$(gh workflow run ci.yml --ref "$branch" 2>&1); then
-                echo "::warning::Could not dispatch CI on $branch: ${err//$'\n'/ }"
-              fi
-            fi
-          done
 
   publish-crate:
     needs: release-please
