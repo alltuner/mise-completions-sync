@@ -144,6 +144,9 @@ mise-completions-sync = { completion_name = "misecompsync", zsh = "misecompsync 
 # Linux only) or cargo:forgejo-cli. The binary is named fj.
 forgejo-cli = { completion_name = "fj", zsh = "fj completion zsh", bash = "fj completion bash", fish = "fj completion fish" }
 
+# not in mise's registry; install as github:stackitcloud/stackit-cli. The binary is named stackit.
+stackit-cli = { completion_name = "stackit", zsh = "stackit completion zsh", bash = "stackit completion bash", fish = "stackit completion fish" }
+
 # bun picks the script from $SHELL, so pin it per shell
 bun = { zsh = "env SHELL=zsh bun completions", bash = "env SHELL=bash bun completions", fish = "env SHELL=fish bun completions" }
 # OpenCode v2 selects the shell through --completions.
@@ -256,6 +259,7 @@ mise-completions-sync = "github:alltuner/mise-completions-sync"
 openspec = "npm:@fission-ai/openspec"
 patool = "pipx:patool"
 ratarmount = "pipx:ratarmount"
+stackit-cli = "github:stackitcloud/stackit-cli"
 trash-cli = "pipx:trash-cli[extras=completion]"
 whosthere = "github:ramonvermeulen/whosthere"
 zshellcheck = "github:afadesigns/zshellcheck"
