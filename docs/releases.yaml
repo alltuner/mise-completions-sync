@@ -1,0 +1,5 @@
+# ABOUTME: Short texts that open a version on the changelog page, written by hand for the releases that need one.
+# ABOUTME: The key is the version without "v". The build fails if the changelog has no such version.
+
+"0.5.24": |
+  mise 2026.12.9 can complete many tools by itself. `misecompsync export --mise-config` prints the settings for the installed tools it doesn't cover.
