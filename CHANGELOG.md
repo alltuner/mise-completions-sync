@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.24](https://github.com/alltuner/mise-completions-sync/compare/v0.5.23...v0.5.24) (2026-12-15)
+
+
+### Features
+
+* add export --mise-config ([#224](https://github.com/alltuner/mise-completions-sync/issues/224)) ([9dc4336](https://github.com/alltuner/mise-completions-sync/commit/9dc43361c7eff1381cee6cb254363865270447cb))
+
+
+### Documentation Updates
+
+* use docs kit 0.3.0 ([#215](https://github.com/alltuner/mise-completions-sync/issues/215)) ([6cc2b77](https://github.com/alltuner/mise-completions-sync/commit/6cc2b77994fb10b7690f6ba1ec862dfd92770bf9))
+* use docs kit 0.4.2 ([#217](https://github.com/alltuner/mise-completions-sync/issues/217)) ([ffbdc95](https://github.com/alltuner/mise-completions-sync/commit/ffbdc95d7170f2fae7e5b3aa7048119825e2105e))
+* use docs kit 0.5.0 ([#218](https://github.com/alltuner/mise-completions-sync/issues/218)) ([ece0782](https://github.com/alltuner/mise-completions-sync/commit/ece07826feb172e6dfabdbce5950fc1617ce39d1))
+* use docs kit 0.5.1 and build from a full clone ([#219](https://github.com/alltuner/mise-completions-sync/issues/219)) ([364f07c](https://github.com/alltuner/mise-completions-sync/commit/364f07c5f77c21bdbbce8d2ba9fd1aa062c57c36))
+* use docs kit 0.5.2 ([#220](https://github.com/alltuner/mise-completions-sync/issues/220)) ([c18aa4f](https://github.com/alltuner/mise-completions-sync/commit/c18aa4f3a29a6a7034afd9ce96056583111e4564))
+* use docs kit 0.5.3 ([#221](https://github.com/alltuner/mise-completions-sync/issues/221)) ([621c57d](https://github.com/alltuner/mise-completions-sync/commit/621c57d66bf67ed2dd84732cd2d65a19a075011a))
+* use docs kit 0.5.4 ([#222](https://github.com/alltuner/mise-completions-sync/issues/222)) ([3391103](https://github.com/alltuner/mise-completions-sync/commit/3391103237c51907dc6c4148d0190d0a4a40b5da))
+* use docs kit 0.5.5 ([#225](https://github.com/alltuner/mise-completions-sync/issues/225)) ([683e217](https://github.com/alltuner/mise-completions-sync/commit/683e217c35b23045ac291864abf336ec4559d960))
+
+
+### CI/CD Changes
+
+* read the release app key from the release environment ([#214](https://github.com/alltuner/mise-completions-sync/issues/214)) ([0242538](https://github.com/alltuner/mise-completions-sync/commit/024253859f52af0d230f7bf0d4d557ff79429449))
+
 ## [0.5.23](https://github.com/alltuner/mise-completions-sync/compare/v0.5.22...v0.5.23) (2026-12-14)
 
 
