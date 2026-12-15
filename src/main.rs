@@ -1,6 +1,7 @@
 // ABOUTME: CLI entry point for mise-completions-sync.
 // ABOUTME: Syncs shell completions for tools managed by mise.
 
+mod export;
 mod paths;
 mod registry;
 mod shells;
@@ -58,6 +59,12 @@ enum Commands {
     },
     /// Remove completions for tools no longer installed or switched off in your registry. Use caution with --global/--local/--current — may remove for tools not in scope
     Clean,
+    /// Print a mise `[completions]` table for installed tools that mise does not complete itself
+    Export {
+        /// Print the table for mise's config (needs `experimental = true` in mise)
+        #[arg(long, required = true)]
+        mise_config: bool,
+    },
     /// Print shell completions for misecompsync itself to stdout
     Completion {
         /// Shell to generate completions for
@@ -102,6 +109,7 @@ fn run() -> Result<(), sync::Error> {
             Ok(())
         }
         Some(Commands::Clean) => sync::clean_stale_completions(&dirs, flags, cli.quiet),
+        Some(Commands::Export { .. }) => export::export_mise_config(flags),
         Some(Commands::Completion { shell }) => {
             let mut cmd = Cli::command();
             let bin_name = cmd.get_name().to_string();
@@ -193,6 +201,18 @@ mod tests {
     #[test]
     fn test_new_only_conflicts_with_tools() {
         assert!(parse(&["misecompsync", "--new-only", "kubectl"]).is_err());
+    }
+
+    #[test]
+    fn test_export_needs_a_target() {
+        assert!(parse(&["misecompsync", "export"]).is_err());
+        assert!(parse(&["misecompsync", "export", "--mise-config"]).is_ok());
+    }
+
+    #[test]
+    fn test_export_takes_the_scope_flags_before_it() {
+        let cli = parse(&["misecompsync", "--global", "export", "--mise-config"]).unwrap();
+        assert!(cli.global);
     }
 
     #[test]

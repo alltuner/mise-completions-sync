@@ -19,6 +19,15 @@ pub enum Error {
     #[error("failed to get installed tools from mise: {0}")]
     MiseList(String),
 
+    #[error("failed to read the mise version: {0}")]
+    MiseVersion(String),
+
+    #[error("this command needs mise {required} or newer, found {found}")]
+    MiseTooOld { found: String, required: String },
+
+    #[error("failed to set up the scratch directory for mise: {0}")]
+    MiseProbe(String),
+
     #[error("failed to create completions directory {0}: {1}")]
     CreateDir(PathBuf, std::io::Error),
 
@@ -200,12 +209,9 @@ fn resolve_tool_binary(tool_map: &mut std::collections::HashMap<String, String>,
     }
 }
 
-/// Get list of installed tools from mise
-/// Returns a map of stripped tool names to their original IDs (with backend prefixes)
-/// This allows registry matching on short names while preserving the original ID for mise x
-fn get_installed_tools(
-    flags: MiseLsFlags,
-) -> Result<std::collections::HashMap<String, String>, Error> {
+/// Run `mise ls --installed --json` and return its parsed output: an object
+/// keyed by tool ID (with any backend prefix), each holding the installed versions.
+pub(crate) fn mise_ls(flags: MiseLsFlags) -> Result<serde_json::Value, Error> {
     let output = Command::new("mise")
         .args(flags.args())
         .output()
@@ -217,9 +223,14 @@ fn get_installed_tools(
     }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let tools: serde_json::Value =
-        serde_json::from_str(&stdout).map_err(|e| Error::MiseList(e.to_string()))?;
+    serde_json::from_str(&stdout).map_err(|e| Error::MiseList(e.to_string()))
+}
 
+/// Map each stripped tool name in `mise ls` output to its original ID (with backend prefix).
+/// This allows registry matching on short names while preserving the original ID for mise x
+pub(crate) fn installed_tool_map(
+    tools: &serde_json::Value,
+) -> std::collections::HashMap<String, String> {
     // mise ls --json returns an object with tool names as keys
     // Tool names may include backend prefixes like "go:package" or "aqua:repo/tool"
     // We need to extract the actual binary name for registry matching
@@ -230,8 +241,15 @@ fn get_installed_tools(
             resolve_tool_binary(&mut tool_map, tool_id);
         }
     }
+    tool_map
+}
 
-    Ok(tool_map)
+/// Get list of installed tools from mise
+/// Returns a map of stripped tool names to their original IDs (with backend prefixes)
+fn get_installed_tools(
+    flags: MiseLsFlags,
+) -> Result<std::collections::HashMap<String, String>, Error> {
+    Ok(installed_tool_map(&mise_ls(flags)?))
 }
 
 /// Get newly installed/updated tools from MISE_INSTALLED_TOOLS environment variable

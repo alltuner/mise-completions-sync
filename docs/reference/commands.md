@@ -53,6 +53,16 @@ misecompsync clean
 
 Removes the completion files of tools that are no longer installed or that your registry switches off. The scope flags change which tools count as installed, so use them with care. See [Remove stale files](/docs/guides/choose-what-to-sync/#remove-stale-files).
 
+## `export`
+
+```sh
+misecompsync export --mise-config
+```
+
+Prints a `[completions]` table for your mise config, for installed tools that mise does not complete by itself, such as tools you install with an explicit backend (`aqua:...`, `github:...`). It needs `experimental = true` in mise 2026.12.9 or newer. You paste the output into your config yourself.
+
+Each key is a command, with a `run` template and the `shells` the registry supports. A command that mise already completes is left out. `misecompsync` asks mise with your own `[completions]` set aside, so a second run after you paste the table prints the same table. A command that mise cannot run, such as one that starts with `env` or uses a pipe, becomes a one-line comment with the reason. Put the scope flags before the command: `misecompsync --global export --mise-config`.
+
 ## `completion`
 
 ```sh
