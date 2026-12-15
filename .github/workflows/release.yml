@@ -143,7 +143,7 @@ jobs:
           FORMULA_CONTENT=$(cat <<RUBY
           class MiseCompletionsSync < Formula
             desc "Sync shell completions for tools managed by mise"
-            homepage "https://github.com/alltuner/mise-completions-sync"
+            homepage "https://mise-completions.alltuner.com/"
             version "${VERSION}"
             license "MIT"
 
