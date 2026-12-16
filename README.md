@@ -1,6 +1,6 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://brand.alltuner.com/logos/mise-completions/carved/horizontal-on-dark.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="https://brand.alltuner.com/logos/mise-completions/carved/horizontal-on-dark-plate.svg">
     <img src="https://brand.alltuner.com/logos/mise-completions/carved/horizontal.svg" alt="mise-completions-sync">
   </picture>
 </p>
