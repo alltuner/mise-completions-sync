@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.25](https://github.com/alltuner/mise-completions-sync/compare/v0.5.24...v0.5.25) (2026-12-19)
+
+
+### Miscellaneous Chores
+
+* **deps:** update actions/create-github-app-token action to v3.5.0 ([#232](https://github.com/alltuner/mise-completions-sync/issues/232)) ([e0b4193](https://github.com/alltuner/mise-completions-sync/commit/e0b4193f5c21d9c2d369769e3f4cd05857972769))
+
+
+### Documentation Updates
+
+* keep the README logo readable on white pages in dark mode ([#231](https://github.com/alltuner/mise-completions-sync/issues/231)) ([336018d](https://github.com/alltuner/mise-completions-sync/commit/336018df96b4251728237942444ea3dead0569bf))
+* use docs kit 0.5.6 ([#228](https://github.com/alltuner/mise-completions-sync/issues/228)) ([4aa8d2b](https://github.com/alltuner/mise-completions-sync/commit/4aa8d2bcaa2b0d246c2cea4fbe411353ba48fbb0))
+* use docs kit 0.5.7, with security headers ([#229](https://github.com/alltuner/mise-completions-sync/issues/229)) ([b1b0c28](https://github.com/alltuner/mise-completions-sync/commit/b1b0c2875a3bb2b6f6b55f489e4d41bf3d9c506a))
+* use docs kit 0.6.0, with the version line and a readable changelog ([#230](https://github.com/alltuner/mise-completions-sync/issues/230)) ([6a0451d](https://github.com/alltuner/mise-completions-sync/commit/6a0451dbd11e7a749af420d6338ed372d1137711))
+
+
+### CI/CD Changes
+
+* point the Homebrew formula homepage at the project site ([#226](https://github.com/alltuner/mise-completions-sync/issues/226)) ([de36a20](https://github.com/alltuner/mise-completions-sync/commit/de36a205fb256156ec2d8f6b4a776e6e96654f9c))
+
 ## [0.5.24](https://github.com/alltuner/mise-completions-sync/compare/v0.5.23...v0.5.24) (2026-12-15)
 
 
