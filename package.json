@@ -1,0 +1,12 @@
+{
+  "name": "mise-completions-alltuner-com",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "deploy": "cf deploy ./site"
+  },
+  "devDependencies": {
+    "cf": "^1.2.0"
+  }
+}
