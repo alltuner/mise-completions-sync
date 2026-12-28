@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.27](https://github.com/alltuner/mise-completions-sync/compare/v0.5.26...v0.5.27) (2026-12-28)
+
+
+### Documentation Updates
+
+* link the move guide from the landing page and the FAQ ([#244](https://github.com/alltuner/mise-completions-sync/issues/244)) ([7fc02b8](https://github.com/alltuner/mise-completions-sync/commit/7fc02b8ce07664c88e2e8169fdd557dbbfea6cd5))
+* open 0.5.26 on the changelog page ([#242](https://github.com/alltuner/mise-completions-sync/issues/242)) ([f3461ce](https://github.com/alltuner/mise-completions-sync/commit/f3461ce88e4e4025ea0fccef24bf5e0686447fd6))
+
+
+### CI/CD Changes
+
+* build both macOS targets in one release job ([#245](https://github.com/alltuner/mise-completions-sync/issues/245)) ([38e61a6](https://github.com/alltuner/mise-completions-sync/commit/38e61a647889514b34d366ce93c3f1fed1a5e2e3))
+
 ## [0.5.26](https://github.com/alltuner/mise-completions-sync/compare/v0.5.25...v0.5.26) (2026-12-28)
 
 
