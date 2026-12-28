@@ -4,9 +4,9 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/build-macos-on-vms]
     # Only release commits change the manifest, so only they build.
-    paths: [.release-please-manifest.json]
+    paths: [.release-please-manifest.json, .github/workflows/build.yml]
   workflow_dispatch:
 
 permissions:
