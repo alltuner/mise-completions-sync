@@ -12,13 +12,10 @@ jobs:
     timeout-minutes: 5
     steps: &steps
       - run: |
-          echo "id-token url set: ${ACTIONS_ID_TOKEN_REQUEST_URL:+yes}"
+          ls /usr/bin/jq
           log=$(ls -t ~/actions-runner/_diag/Worker_*.log | head -1)
-          /usr/bin/awk '/Job message:/{on=1;next} on&&/^\[[0-9]/{exit} on' "$log" > /tmp/message.json
-          wc -c < /tmp/message.json
-          plutil -convert json -o /dev/null /tmp/message.json && echo "valid JSON"
-          grep -n -A4 -E 'system.github.token.permissions|DUMMY|"isSecret"|GenerateIdTokenUrl' /tmp/message.json | cut -c1-160 | sed -E 's#(https://)[^"]*#\1...#' | head -80
-          grep -c . /tmp/message.json
+          ls ~/actions-runner/_diag; grep -c "Job message:" "$log"
+          /usr/bin/awk "/Job message:/{on=1;next} on&&/^\\[[0-9]/{exit} on" "$log" | /usr/bin/jq -c "{p: (.variables[\"system.github.token.permissions\"].value), id: ([.resources.endpoints[].data.GenerateIdTokenUrl // \"\" | . != \"\"] | any), s: [.variables | to_entries[] | select(.value.isSecret) | .key], keys: keys, mask: (.mask | length), env: .actionsEnvironment}"
   write:
     runs-on: alltuner-mac-vm
     timeout-minutes: 5
