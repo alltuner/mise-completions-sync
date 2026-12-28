@@ -44,11 +44,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
-          rustup default stable
-          rustc --version
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
 
       # Rust's defaults for these targets, set here so the oldest supported macOS does not depend on the machine.
       - name: Build aarch64-apple-darwin
