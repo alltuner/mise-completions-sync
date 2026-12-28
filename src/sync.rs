@@ -123,7 +123,7 @@ impl MiseLsFlags {
             args.push("--global");
         }
         if self.local {
-            args.push("--local");
+            args.push("--no-global");
         }
         if self.current {
             args.push("--current");
@@ -964,7 +964,10 @@ mod tests {
     #[test]
     fn test_mise_ls_flags_local() {
         let flags = MiseLsFlags::new(false, true, false);
-        assert_eq!(flags.args(), vec!["ls", "--installed", "--json", "--local"]);
+        assert_eq!(
+            flags.args(),
+            vec!["ls", "--installed", "--json", "--no-global"]
+        );
     }
 
     #[test]

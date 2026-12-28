@@ -18,7 +18,7 @@ With no command, `misecompsync` syncs completions. The tool names narrow what it
 - `TOOL...`: Sync only these tools, or the tools that provide these commands. Default: every installed tool with a registry entry.
 - `-s`, `--shell <SHELL>`: Sync only these shells. Takes a comma-separated list of `zsh`, `bash` and `fish`. Default: all three.
 - `-g`, `--global`: Only tools that the global mise config requests. Passed to `mise ls --global`.
-- `-l`, `--local`: Only tools that project config files request. Passed to `mise ls --local`.
+- `-l`, `--local`: Only tools that project config files request. Passed to `mise ls --no-global`.
 - `-c`, `--current`: Only tools that the loaded mise config files request. Passed to `mise ls --current`.
 - `--new-only`: Only the tools that `MISE_INSTALLED_TOOLS` lists, for a mise `postinstall` hook.
 - `-q`, `--quiet`: Hide progress output. Warnings and errors still go to stderr.
