@@ -26,7 +26,7 @@ struct Cli {
     #[arg(long, short, conflicts_with_all = ["local", "tools"])]
     global: bool,
 
-    /// Only tools in local mise config files (passes through to `mise ls --local`)
+    /// Only tools in local mise config files (runs `mise ls --no-global`)
     #[arg(long, short, conflicts_with_all = ["global", "tools"])]
     local: bool,
 

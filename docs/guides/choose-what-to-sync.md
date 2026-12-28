@@ -47,12 +47,10 @@ mise use -g "pipx:trash-cli[extras=completion]"
 These flags narrow the list of installed tools. `misecompsync` passes them to `mise ls`.
 
 - `--global`, `-g`: Tools that the global mise config requests.
-- `--local`, `-l`: Tools that project config files request (`mise ls --local`).
+- `--local`, `-l`: Tools that project config files request (`mise ls --no-global`).
 - `--current`, `-c`: Tools that the loaded mise config files request, not every version you ever installed.
 
 `--global` and `--local` exclude each other, as they do in `mise ls`. `--current` combines with either one. None of the three combines with tool names or `--new-only`.
-
-mise lists `mise ls --local` as a deprecated alias for `--no-global`, to be removed in mise 2027.7.0. `misecompsync --local` passes the flag through, so it stops working when mise removes it.
 
 ## Remove stale files
 
