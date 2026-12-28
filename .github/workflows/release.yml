@@ -103,21 +103,18 @@ jobs:
       actions: read
       contents: write
     steps:
-      - name: Wait for the build run of this commit
+      - name: Wait for the build run of the release commit
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
           set -o pipefail
-          # build.yml runs only for the push that made the release. A release from any other run has no build.
-          tagged=$(gh api "repos/$REPO/commits/$TAG" --jq .sha)
-          if [[ "$tagged" != "$SHA" ]]; then
-            echo "::error::$TAG points at $tagged, but this run is for $SHA. Build the archives by hand; build.yml has no run for this release."
-            exit 1
-          fi
+          # The tag's commit, not this run's: a later push or a manual start can create the release.
+          SHA=$(gh api "repos/$REPO/commits/$TAG" --jq .sha)
+          echo "Release commit: $SHA"
+          appear_deadline=$((SECONDS + 10 * 60))
           deadline=$((SECONDS + 70 * 60))
           while :; do
             if ! response=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?head_sha=$SHA&event=push&branch=main&per_page=20"); then
@@ -147,6 +144,10 @@ jobs:
                 echo "::error::Build run $url ended with '$conclusion'. Re-run all its jobs (gh run rerun $id), then re-run the failed jobs here."
                 exit 1
               fi
+            fi
+            if (( count == 0 && SECONDS > appear_deadline )); then
+              echo "::error::build.yml has no push run on main for $SHA after 10 minutes, so there are no macOS archives to publish for $TAG. A manual run of build.yml is never a release source."
+              exit 1
             fi
             if (( SECONDS > deadline )); then
               echo "::error::No finished build run for $SHA after 70 minutes. Check the Build workflow, then re-run the failed jobs here."
