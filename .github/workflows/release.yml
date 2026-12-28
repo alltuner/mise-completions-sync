@@ -93,7 +93,7 @@ jobs:
 
   # build.yml builds the macOS archives on the Mac VMs. This job takes them only from its push run on main
   # for this exact commit, and publishes them. Recovery: re-run all jobs of that build run, so `pick`
-  # runs again, then re-run the failed jobs here.
+  # runs again, then re-run the failed jobs here. The artifact is kept for 7 days.
   macos-archives:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
@@ -109,14 +109,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
+          set -o pipefail
+          # build.yml runs only for the push that made the release. A release from any other run has no build.
+          tagged=$(gh api "repos/$REPO/commits/$TAG" --jq .sha)
+          if [[ "$tagged" != "$SHA" ]]; then
+            echo "::error::$TAG points at $tagged, but this run is for $SHA. Build the archives by hand; build.yml has no run for this release."
+            exit 1
+          fi
           deadline=$((SECONDS + 70 * 60))
           while :; do
-            runs=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?head_sha=$SHA&event=push&branch=main&per_page=20" |
-              jq --arg sha "$SHA" --arg repo "$REPO" '[.workflow_runs[] | select(
-                .head_sha == $sha and .event == "push" and .head_branch == "main" and
-                .path == ".github/workflows/build.yml" and
-                .repository.full_name == $repo and .head_repository.full_name == $repo)]')
+            if ! response=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?head_sha=$SHA&event=push&branch=main&per_page=20"); then
+              echo "::warning::Could not list the build runs. Trying again."
+              response='{"workflow_runs": []}'
+            fi
+            runs=$(jq --arg sha "$SHA" --arg repo "$REPO" '[.workflow_runs[] | select(
+              .head_sha == $sha and .event == "push" and .head_branch == "main" and
+              .path == ".github/workflows/build.yml" and
+              .repository.full_name == $repo and .head_repository.full_name == $repo)]' <<<"$response")
             count=$(jq length <<<"$runs")
             if (( count > 1 )); then
               echo "::error::Found $count build runs for $SHA. Expected one."
