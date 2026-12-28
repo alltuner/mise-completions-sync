@@ -9,7 +9,7 @@ mise-completions-sync keeps the shell completions of your mise tools current. Th
 
 ## mise's own completions
 
-mise can now load the completions of most tools itself, with `mise activate` and `experimental = true`. `misecompsync` stays maintained for the cases mise does not cover. [Move to mise's own completions](https://mise-completions.alltuner.com/docs/guides/move-to-mises-own-completions/) shows who should move, the steps, and who should keep `misecompsync`.
+mise can now load the completions of many tools itself, with `mise activate` and `experimental = true`. `misecompsync` stays maintained for the cases mise does not cover. [Move to mise's own completions](https://mise-completions.alltuner.com/docs/guides/move-to-mises-own-completions/) shows who should move, the steps, and who should keep `misecompsync`.
 
 ## Install
 

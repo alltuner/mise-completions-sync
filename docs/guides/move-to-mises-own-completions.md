@@ -88,11 +88,9 @@ Moving costs one line of config for each tool that mise does not complete by sho
 
 A command that no form can express becomes a comment with the reason. See the next section.
 
-## Keep misecompsync for now
+## Cases that need a line of config
 
-### mise can do it with a line of config
-
-You can move these cases. Each one needs more than step 1 to 7.
+mise covers these cases too, with a `[completions]` entry or a stub file.
 
 - **A tool installed with an explicit backend.** mise has no registry default for it, so it needs a `[completions]` entry. `export` writes one for each.
 - **A tool whose command needs environment variables, or whose files the download ships.** mise 2026.12.10 added `env` and 2026.12.20 added `files`. `export` writes both.
@@ -104,12 +102,12 @@ You can move these cases. Each one needs more than step 1 to 7.
 
   The stub asks mise for the script when you press Tab, so it follows the version that is active. Run the command again for each tool and each shell. mise does not edit your shell startup file. It prints the line to add. Use the entry's command name for `--tool`. See [Manual setup without shell activation](https://mise.jdx.dev/dev-tools/packslip-resources.html#manual-setup-without-shell-activation).
 
-### mise cannot do it
+## Keep misecompsync for now
 
-Keep `misecompsync` for these cases.
+mise cannot cover these cases yet. Keep `misecompsync` for them.
 
 - **You want no experimental features.** mise's completions for tools from other backends, and the `[completions]` table, need `experimental = true`. Only the completions that a `packslip:` tool ships itself do not.
 - **A completion command that pipes its output.** mise starts the command without a shell, so it cannot run a pipe. The `pdm` entry for Zsh pipes through `sed`, so `export` skips Zsh for `pdm` and writes Bash and Fish.
-- **A completion command that needs a second program.** mise runs only an executable of the tool that provides the command. The Python tools `pipx`, `ipython`, `patool` and `ratarmount` print their completions through `register-python-argcomplete`. The `fnox`, `hk` and `pitchfork` entries need `usage`. `export` skips them.
+- **A completion command that needs a second program.** mise runs only an executable of the tool that provides the command. The Python tools `pipx`, `ipython`, `patool` and `ratarmount` print their completions through `register-python-argcomplete`, so `export` skips them. The `fnox`, `hk` and `pitchfork` entries in this tool's registry need `usage`, so `export` skips them too. Installed by their registry shorthand, these three come from the `packslip:` backend, and mise loads their completions without an entry.
 
-To keep `misecompsync` for a few commands, name them: `misecompsync pdm pipx`. The tools must be installed, because `misecompsync` installs a tool that you name and mise has not installed. Remove the files of the commands that mise now completes.
+To keep `misecompsync` for a few commands only, name them: `misecompsync pdm pipx`. Name only installed tools: when you name a tool that mise has not installed, mise installs it. Then delete, from the completion folders, the files of the commands that mise now completes.

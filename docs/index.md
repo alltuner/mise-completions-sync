@@ -77,7 +77,7 @@ features:
     body: Add a tool, fix a command or switch an entry off in a `registry.toml` of your own. It merges with the built-in one.
 faq:
   - q: Doesn't mise complete tools by itself now?
-    a: Yes, for most tools. With mise 2026.12.20 or newer, `mise activate` and `experimental = true`, mise loads completions for registry tools and for each command you list in a `[completions]` table. misecompsync stays maintained for the cases mise does not cover, such as completion commands that pipe or need a second program, and setups that want no experimental features. The guide "Move to mise's own completions" has the steps. `misecompsync export --mise-config` writes the table.
+    a: Yes, for many tools. With mise 2026.12.20 or newer, `mise activate` and `experimental = true`, mise loads completions for registry tools and for each command you list in a `[completions]` table. misecompsync stays maintained for the cases mise does not cover, such as completion commands that pipe or need a second program, and setups that want no experimental features. The guide "Move to mise's own completions" has the steps. `misecompsync export --mise-config` writes the table.
   - q: Why is the command not called mise-completions-sync?
     a: mise treats any binary named `mise-*` as mise itself, so its shim never reached ours. The package keeps its name. The command it installs is `misecompsync`.
   - q: Does it change my shell configuration?
