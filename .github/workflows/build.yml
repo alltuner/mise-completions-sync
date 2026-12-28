@@ -1,0 +1,89 @@
+# ABOUTME: Builds the macOS release archives on the org's Mac VMs, with read-only access and no secrets.
+# ABOUTME: release.yml takes them only from this workflow's push run for the release commit; a manual run is a test.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    # Only release commits change the manifest, so only they build.
+    paths: [.release-please-manifest.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# No concurrency group: a later push must not cancel the build a release waits for.
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      mac: ${{ steps.pick.outputs.mac }}
+    steps:
+      - id: pick
+        env:
+          HEARTBEAT: ${{ vars.MAC_BUILDER_HEARTBEAT }}
+        # macos-15 when the VMs are down: macos-latest often gets no runner for 15 minutes.
+        run: |
+          mac=macos-15
+          if [[ "$HEARTBEAT" =~ ^[0-9]{10}$ ]] && (( $(date +%s) - HEARTBEAT < 180 )); then
+            mac=alltuner-mac-vm
+          fi
+          echo "mac=$mac" >> "$GITHUB_OUTPUT"
+
+  # No cache of any kind: release files come from a clean build.
+  macos:
+    needs: pick
+    runs-on: ${{ needs.pick.outputs.mac }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+          rustup default stable
+          rustc --version
+
+      # Rust's defaults for these targets, set here so the oldest supported macOS does not depend on the machine.
+      - name: Build aarch64-apple-darwin
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: cargo build --release --locked --target aarch64-apple-darwin
+
+      - name: Build x86_64-apple-darwin
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "10.12"
+        run: cargo build --release --locked --target x86_64-apple-darwin
+
+      - name: Check binaries
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          check() {
+            local target=$1 arch=$2 min=$3 bin="target/$1/release/misecompsync"
+            grep -q "Mach-O 64-bit executable $arch" <<<"$(file "$bin")" || { file "$bin"; echo "::error::$bin is not $arch"; exit 1; }
+            grep -q -E "(minos|version) ${min//./\\.}$" <<<"$(otool -l "$bin")" || { echo "::error::$bin does not target macOS $min"; exit 1; }
+            out=$(arch "-$arch" "$bin" --version)
+            [ "$out" = "misecompsync $version" ] || { echo "::error::$bin printed '$out', expected 'misecompsync $version'"; exit 1; }
+            echo "$target: $out, macOS $min"
+          }
+          check aarch64-apple-darwin arm64 11.0
+          check x86_64-apple-darwin x86_64 10.12
+
+      - name: Create archives
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            tar -czvf "mise-completions-sync-$target.tar.gz" -C "target/$target/release" misecompsync
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-archives
+          path: mise-completions-sync-*-apple-darwin.tar.gz
+          if-no-files-found: error
+          retention-days: 7
