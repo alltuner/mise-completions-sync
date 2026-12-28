@@ -12,10 +12,16 @@ jobs:
     timeout-minutes: 5
     steps: &steps
       - run: |
-          ls /usr/bin/jq
-          log=$(ls -t ~/actions-runner/_diag/Worker_*.log | head -1)
-          ls ~/actions-runner/_diag; grep -c "Job message:" "$log"
-          /usr/bin/awk "/Job message:/{on=1;next} on&&/^\\[[0-9]/{exit} on" "$log" | /usr/bin/jq -c "{p: (.variables[\"system.github.token.permissions\"].value), id: ([.resources.endpoints[].data.GenerateIdTokenUrl // \"\" | . != \"\"] | any), s: [.variables | to_entries[] | select(.value.isSecret) | .key], keys: keys, mask: (.mask | length), env: .actionsEnvironment}"
+          set -euo pipefail
+          logs=("$HOME"/actions-runner/_diag/Worker_*.log)
+          [[ ${#logs[@]} == 1 ]]
+          /usr/bin/awk '/Job message:/ { on = 1; next } on && /^\[[0-9]/ { exit } on' "${logs[0]}" |
+            /usr/bin/plutil -convert json -o - - |
+            /usr/bin/jq -ce '{
+              permissions: (.variables["system.github.token.permissions"].value | fromjson),
+              id_token: ([.resources.endpoints[].data.GenerateIdTokenUrl // "" | . != ""] | any),
+              secrets: [.variables | to_entries[] | select(.value.isSecret == true) | .key]
+            }'
   write:
     runs-on: alltuner-mac-vm
     timeout-minutes: 5
