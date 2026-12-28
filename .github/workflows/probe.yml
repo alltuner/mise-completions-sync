@@ -13,11 +13,12 @@ jobs:
       - run: |
           set -euo pipefail
           logs=("$HOME"/actions-runner/_diag/Worker_*.log)
-          [[ ${#logs[@]} == 1 ]]
+          [[ ${#logs[@]} == 1 ]] || exit 1
           /usr/bin/awk '/Job message:/ { on = 1; next } on && /^\[[0-9]/ { exit } on' "${logs[0]}" |
             /usr/bin/plutil -convert json -o - - |
             /usr/bin/jq -ce '{
-              permissions: (.variables["system.github.token.permissions"].value | fromjson),
+              permissions: (.variables["system.github.token.permissions"].value | fromjson
+                | if type == "object" then . else error("no permissions") end),
               id_token: ([.resources.endpoints[].data | select(has("GenerateIdTokenUrl")) | .GenerateIdTokenUrl]
                 | if . == [] then error("no GenerateIdTokenUrl") else any(. != null and . != "") end),
               secrets: [.variables | to_entries[] | select(.value.isSecret == true) | .key]
