@@ -59,9 +59,15 @@ Removes the completion files of tools that are no longer installed or that your 
 misecompsync export --mise-config
 ```
 
-Prints a `[completions]` table for your mise config, for installed tools that mise does not complete by itself, such as tools you install with an explicit backend (`aqua:...`, `github:...`). It needs `experimental = true` in mise 2026.12.9 or newer. You paste the output into your config yourself.
+Prints a `[completions]` table for your mise config, for installed tools that mise does not complete by itself, such as tools you install with an explicit backend (`aqua:...`, `github:...`). It needs mise 2026.12.20 or newer, and the table needs `experimental = true` in mise. You paste the output into your config yourself. [Move to mise's own completions](/docs/guides/move-to-mises-own-completions/) has the steps.
 
-Each key is a command, with a `run` template and the `shells` the registry supports. A command that mise already completes is left out. `misecompsync` asks mise with your own `[completions]` set aside, so a second run after you paste the table prints the same table. A command that mise cannot run, such as one that starts with `env` or uses a pipe, becomes a one-line comment with the reason. Put the scope flags before the command: `misecompsync --global export --mise-config`.
+Each key is a command. Its value is one of three forms:
+
+- `run` and `shells`: mise runs the command and reads the script it prints. `{shell}` stands for the shell name.
+- `run`, `env` and `shells`: the same, with environment variables set for that command. A registry command that starts with `env NAME=value` or `NAME=value` takes this form.
+- `files`: a path for each shell to a completion file that the tool ships, relative to the folder of its executable. `export` finds the file in the install folder of the version mise lists. It leaves the shell out when it does not find the file, or when the path holds the version number.
+
+A command that mise already completes is left out. `misecompsync` asks mise with your own `[completions]` set aside, so a second run after you paste the table prints the same table. A command that mise cannot run, such as one that uses a pipe or needs a second program, becomes a one-line comment with the reason. Put the scope flags before the command: `misecompsync --global export --mise-config`.
 
 ## `completion`
 

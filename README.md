@@ -5,7 +5,11 @@
   </picture>
 </p>
 
-mise-completions-sync keeps the shell completions of your mise tools current. mise installs tools but does not write completion files for them. The command `misecompsync` asks mise for the installed tools, runs each tool's own completion command, and writes Zsh, Bash and Fish files into one folder that your shell loads. It is for anyone who manages command line tools with mise. Run it once, or add a mise hook so each new install gets its completions.
+mise-completions-sync keeps the shell completions of your mise tools current. The command `misecompsync` asks mise for the installed tools, runs each tool's own completion command, and writes Zsh, Bash and Fish files into one folder that your shell loads. It is for anyone who manages command line tools with mise. Run it once, or add a mise hook so each new install gets its completions.
+
+## mise's own completions
+
+mise can now load the completions of most tools itself, with `mise activate` and `experimental = true`. `misecompsync` stays maintained for the cases mise does not cover. [Move to mise's own completions](https://mise-completions.alltuner.com/docs/guides/move-to-mises-own-completions/) shows who should move, the steps, and who should keep `misecompsync`.
 
 ## Install
 

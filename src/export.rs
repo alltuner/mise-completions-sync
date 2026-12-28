@@ -2,7 +2,7 @@
 // ABOUTME: Turns registry commands into `{shell}` templates and asks an isolated mise what it already covers.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use crate::registry::{Registry, ToolEntry};
@@ -11,8 +11,10 @@ use crate::sync::{self, Error, MiseLsFlags};
 /// The shells mise's `[completions]` and this registry have in common.
 const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
 
-/// The first mise that reads `[completions]` and has `mise completion --tool`.
-const MIN_MISE_VERSION: (u32, u32, u32) = (2026, 12, 9);
+/// The first mise that reads every form of a `[completions]` entry this tool writes:
+/// `run`, `shells`, `env` (2026.12.10) and `files` (2026.12.20). An older mise rejects
+/// the whole config over a key it does not know, so it must not get a table it cannot read.
+const MIN_MISE_VERSION: (u32, u32, u32) = (2026, 12, 20);
 
 /// The exit status of `mise completion --tool` for a command mise has a source
 /// for but cannot print a script from.
@@ -33,11 +35,24 @@ pub struct Skip {
     pub reason: String,
 }
 
+/// How mise gets a command's completion script.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Source {
+    /// Run `run`, with `env` set, for each of `shells`.
+    Run {
+        run: String,
+        env: Vec<(String, String)>,
+        shells: Vec<String>,
+    },
+    /// Read the script the tool ships, at a path per shell, relative to its executable.
+    Files(Vec<(String, String)>),
+}
+
 /// What the table holds for one command: an entry, or only a comment.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Item {
     pub command: String,
-    pub run: Option<(String, Vec<String>)>,
+    pub source: Option<Source>,
     pub skips: Vec<Skip>,
 }
 
@@ -86,13 +101,6 @@ fn is_command_name(name: &str) -> bool {
 
 /// Why mise cannot run `run`, which it splits into words and starts without a shell.
 fn unrunnable_reason(run: &str) -> Option<String> {
-    let mut words = run.split_whitespace();
-    let first = words.next()?;
-    if first == "env" || first.contains('=') {
-        return Some(
-            "the command starts with an env prefix, and mise runs it without a shell".to_string(),
-        );
-    }
     for word in run.split_whitespace() {
         match word {
             "|" => return Some(
@@ -108,6 +116,48 @@ fn unrunnable_reason(run: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn is_variable_name(name: &str) -> bool {
+    name.bytes()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
+        && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+
+/// The `NAME=value` pairs a command line sets before the command.
+type Assignments<'a> = Vec<(&'a str, &'a str)>;
+
+/// `run` split into the environment variables it sets before the command, as `env NAME=value`
+/// or `NAME=value`, and the command itself. An error says why mise's `env` cannot express them.
+fn split_env(run: &str) -> Result<(Assignments<'_>, &str), String> {
+    let mut rest = run.trim_start();
+    let mut env = Vec::new();
+    let (first, after) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+    if first == "env" {
+        rest = after.trim_start();
+    }
+    loop {
+        let (word, after) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+        if first == "env" && word.starts_with('-') {
+            return Err(format!(
+                "the command uses `env {word}`, which mise's `env` cannot express"
+            ));
+        }
+        let Some((name, value)) = word.split_once('=').filter(|(n, _)| is_variable_name(n)) else {
+            return Ok((env, rest));
+        };
+        if name == "PATH" {
+            return Err("the command sets PATH, which mise does not allow in `env`".to_string());
+        }
+        if value.contains(['\'', '"', '\\', '$', '`']) {
+            return Err(format!(
+                "the value of {name} needs shell quoting, which mise's `env` does not take"
+            ));
+        }
+        env.push((name, value));
+        rest = after.trim_start();
+    }
 }
 
 fn is_word_char(c: char) -> bool {
@@ -144,12 +194,16 @@ fn add_skip(skips: &mut Vec<Skip>, shell: &str, reason: String) {
     }
 }
 
+/// The path of a tool's bundled file, relative to its executable, or why there is none.
+pub type Locate<'a> = &'a dyn Fn(&str) -> Result<String, String>;
+
 /// The table entry for `command` in `shells`, or the reasons it has none.
 ///
 /// One `{shell}` template has to reproduce the command for every shell the entry lists.
 /// When the shells do not agree on one, the template that fits the most shells wins and
-/// the others are skipped with a reason.
-pub fn plan_item(command: &str, entry: &ToolEntry, shells: &[&str]) -> Item {
+/// the others are skipped with a reason. An entry of files the tool ships has no template:
+/// each shell gets the path that `locate` finds for its file.
+pub fn plan_item(command: &str, entry: &ToolEntry, shells: &[&str], locate: Locate) -> Item {
     let completions = &entry.completions;
     let have: Vec<&str> = shells
         .iter()
@@ -158,9 +212,23 @@ pub fn plan_item(command: &str, entry: &ToolEntry, shells: &[&str]) -> Item {
         .collect();
     let mut skips = Vec::new();
 
-    let whole_command_reason = if completions.is_bundled() {
-        Some("its completions are files bundled with the tool, not a command".to_string())
-    } else if let Some(required) = &completions.requires {
+    if completions.is_bundled() {
+        let mut files = Vec::new();
+        for shell in &have {
+            let filename = completions.get(shell).expect("filtered above");
+            match locate(filename) {
+                Ok(path) => files.push((shell.to_string(), path)),
+                Err(reason) => add_skip(&mut skips, shell, reason),
+            }
+        }
+        return Item {
+            command: command.to_string(),
+            source: (!files.is_empty()).then_some(Source::Files(files)),
+            skips,
+        };
+    }
+
+    let whole_command_reason = if let Some(required) = &completions.requires {
         Some(format!(
             "it runs a binary from another tool ({required}), and mise runs only the tool's own executables"
         ))
@@ -175,22 +243,39 @@ pub fn plan_item(command: &str, entry: &ToolEntry, shells: &[&str]) -> Item {
         }
         return Item {
             command: command.to_string(),
-            run: None,
+            source: None,
             skips,
         };
     }
 
-    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+    type Recipe = (String, Vec<(String, String)>);
+    let mut groups: Vec<(Recipe, Vec<String>)> = Vec::new();
     for shell in &have {
-        let run = completions.get(shell).expect("filtered above");
+        let line = completions.get(shell).expect("filtered above");
+        let (env, run) = match split_env(line) {
+            Ok((_, "")) => {
+                add_skip(&mut skips, shell, "the command is empty".to_string());
+                continue;
+            }
+            Ok(split) => split,
+            Err(reason) => {
+                add_skip(&mut skips, shell, reason);
+                continue;
+            }
+        };
         if let Some(reason) = unrunnable_reason(run) {
             add_skip(&mut skips, shell, reason);
             continue;
         }
-        let template = template(run, shell);
-        match groups.iter_mut().find(|(known, _)| *known == template) {
+        let recipe: Recipe = (
+            template(run, shell),
+            env.iter()
+                .map(|(name, value)| (name.to_string(), template(value, shell)))
+                .collect(),
+        );
+        match groups.iter_mut().find(|(known, _)| *known == recipe) {
             Some((_, group)) => group.push(shell.to_string()),
-            None => groups.push((template, vec![shell.to_string()])),
+            None => groups.push((recipe, vec![shell.to_string()])),
         }
     }
 
@@ -216,7 +301,10 @@ pub fn plan_item(command: &str, entry: &ToolEntry, shells: &[&str]) -> Item {
 
     Item {
         command: command.to_string(),
-        run: winner.map(|index| groups.swap_remove(index)),
+        source: winner.map(|index| {
+            let ((run, env), shells) = groups.swap_remove(index);
+            Source::Run { run, env, shells }
+        }),
         skips,
     }
 }
@@ -225,7 +313,12 @@ pub fn plan_item(command: &str, entry: &ToolEntry, shells: &[&str]) -> Item {
 ///
 /// `covers(command, shell)` says whether mise completes `command` in `shell`. A command
 /// mise covers in every shell the entry has is dropped without a comment.
-pub fn plan(candidates: &[Candidate], covers: impl Fn(&str, &str) -> bool) -> Vec<Item> {
+/// `locate(candidate, filename)` finds a file the candidate's tool ships.
+pub fn plan(
+    candidates: &[Candidate],
+    covers: impl Fn(&str, &str) -> bool,
+    locate: impl Fn(&Candidate, &str) -> Result<String, String>,
+) -> Vec<Item> {
     candidates
         .iter()
         .filter_map(|candidate| {
@@ -238,7 +331,12 @@ pub fn plan(candidates: &[Candidate], covers: impl Fn(&str, &str) -> bool) -> Ve
             if uncovered.is_empty() {
                 return None;
             }
-            Some(plan_item(&candidate.command, candidate.entry, &uncovered))
+            Some(plan_item(
+                &candidate.command,
+                candidate.entry,
+                &uncovered,
+                &|filename| locate(candidate, filename),
+            ))
         })
         .collect()
 }
@@ -273,7 +371,7 @@ fn toml_key(key: &str) -> String {
 }
 
 fn comment(command: &str, item: &Item) -> Option<String> {
-    let skips: Vec<String> = match (&item.run, item.skips.as_slice()) {
+    let skips: Vec<String> = match (&item.source, item.skips.as_slice()) {
         (_, []) => return None,
         (None, [only]) => vec![format!("skipped, {}", only.reason)],
         (_, skips) => skips
@@ -285,6 +383,14 @@ fn comment(command: &str, item: &Item) -> Option<String> {
     Some(text.replace(['\n', '\r'], " "))
 }
 
+fn toml_inline_table(pairs: &[(String, String)]) -> String {
+    let fields: Vec<String> = pairs
+        .iter()
+        .map(|(key, value)| format!("{} = {}", toml_key(key), toml_string(value)))
+        .collect();
+    format!("{{ {} }}", fields.join(", "))
+}
+
 /// The `[completions]` table for `items`, one key per command in sorted order. Each
 /// key is the table form with its shells, so the output reads the same whatever mise does.
 pub fn render(items: &[Item]) -> String {
@@ -292,14 +398,27 @@ pub fn render(items: &[Item]) -> String {
     sorted.sort_by(|a, b| a.command.cmp(&b.command));
     let mut out = String::from("[completions]\n");
     for item in sorted {
-        if let Some((run, shells)) = &item.run {
-            let shells: Vec<String> = shells.iter().map(|shell| toml_string(shell)).collect();
-            out.push_str(&format!(
-                "{} = {{ run = {}, shells = [{}] }}\n",
+        match &item.source {
+            Some(Source::Run { run, env, shells }) => {
+                let shells: Vec<String> = shells.iter().map(|shell| toml_string(shell)).collect();
+                let env = if env.is_empty() {
+                    String::new()
+                } else {
+                    format!(", env = {}", toml_inline_table(env))
+                };
+                out.push_str(&format!(
+                    "{} = {{ run = {}{env}, shells = [{}] }}\n",
+                    toml_key(&item.command),
+                    toml_string(run),
+                    shells.join(", ")
+                ));
+            }
+            Some(Source::Files(files)) => out.push_str(&format!(
+                "{} = {{ files = {} }}\n",
                 toml_key(&item.command),
-                toml_string(run),
-                shells.join(", ")
-            ));
+                toml_inline_table(files)
+            )),
+            None => {}
         }
         if let Some(line) = comment(&item.command, item) {
             out.push_str(&line);
@@ -389,6 +508,21 @@ pub fn pinned<'a>(
     (found, tools)
 }
 
+/// `to` as a path from the directory `from`, with `..` for each step up. Both are absolute.
+fn relative_path(from: &Path, to: &Path) -> PathBuf {
+    let from: Vec<_> = from.components().collect();
+    let to: Vec<_> = to.components().collect();
+    let common = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
+    let mut path = PathBuf::new();
+    for _ in common..from.len() {
+        path.push("..");
+    }
+    for component in &to[common..] {
+        path.push(component);
+    }
+    path
+}
+
 /// A scratch directory in which mise sees only the tools it was told about.
 ///
 /// The user's own `[completions]` must not count as mise completing a command: a block
@@ -448,6 +582,54 @@ impl Sandbox {
         command
     }
 
+    /// What mise prints on stdout for `args`, trimmed, or nothing if it fails.
+    fn output(&self, args: &[&str]) -> Option<String> {
+        let output = self
+            .mise()
+            .args(args)
+            .stdout(Stdio::piped())
+            .output()
+            .ok()?;
+        output
+            .status
+            .success()
+            .then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
+    }
+
+    /// The path of the file `filename` that `tool_id` ships, relative to the directory of
+    /// its `command` executable. mise reads a script from such a path, and the path must
+    /// stay valid when the tool is upgraded, so one that holds the version is refused.
+    fn bundled_path(
+        &self,
+        tool_id: &str,
+        version: &str,
+        command: &str,
+        filename: &str,
+    ) -> Result<String, String> {
+        let canonical = |path: String| std::fs::canonicalize(path).ok();
+        let root = self
+            .output(&["where", tool_id])
+            .and_then(canonical)
+            .ok_or_else(|| format!("mise does not say where {tool_id} is installed"))?;
+        let executable = self
+            .output(&["which", command])
+            .and_then(canonical)
+            .filter(|path| path.starts_with(&root))
+            .ok_or_else(|| format!("mise does not find a {command} executable in {tool_id}"))?;
+        let file = sync::find_bundled(&root, filename)
+            .ok_or_else(|| format!("the installed tool has no file named {filename}"))?;
+        let path = relative_path(executable.parent().unwrap_or(&root), &file)
+            .to_str()
+            .map(str::to_string)
+            .ok_or_else(|| format!("the path of {filename} is not valid UTF-8"))?;
+        if path.contains(version) {
+            return Err(format!(
+                "the path of {filename} in the install holds its version ({version}), so it would break on an upgrade"
+            ));
+        }
+        Ok(path)
+    }
+
     /// Whether mise has a completion for `command` in `shell`, without the user's config.
     /// Exit 0 is a script. Exit 3 is a source mise has but cannot print a script from for
     /// this version, which still makes the command mise's. Any other failure means mise
@@ -476,7 +658,14 @@ pub fn export_mise_config(flags: MiseLsFlags) -> Result<(), Error> {
 
     let (found, tools) = pinned(candidates(&registry, &installed), &ls);
     let sandbox = Sandbox::create(&tools)?;
-    let items = plan(&found, |command, shell| sandbox.covers(command, shell));
+    let items = plan(
+        &found,
+        |command, shell| sandbox.covers(command, shell),
+        |candidate, filename| {
+            let version = &tools[&candidate.tool_id];
+            sandbox.bundled_path(&candidate.tool_id, version, &candidate.command, filename)
+        },
+    );
     print!("{}", render(&items));
     Ok(())
 }
@@ -513,15 +702,43 @@ mod tests {
     }
 
     fn run_of(item: &Item) -> (&str, Vec<&str>) {
-        let (run, shells) = item.run.as_ref().expect("an entry");
+        let Some(Source::Run { run, shells, .. }) = &item.source else {
+            panic!("a run entry, got {item:?}");
+        };
         (run, shells.iter().map(String::as_str).collect())
+    }
+
+    fn env_of(item: &Item) -> Vec<(&str, &str)> {
+        let Some(Source::Run { env, .. }) = &item.source else {
+            panic!("a run entry, got {item:?}");
+        };
+        env.iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect()
+    }
+
+    fn no_files(filename: &str) -> Result<String, String> {
+        Err(format!("no {filename}"))
+    }
+
+    fn no_candidate_files(_: &Candidate, filename: &str) -> Result<String, String> {
+        no_files(filename)
+    }
+
+    fn in_completions_folder(filename: &str) -> Result<String, String> {
+        Ok(format!("completions/{filename}"))
     }
 
     // Template derivation
 
     #[test]
     fn test_a_command_that_differs_only_by_shell_becomes_one_template() {
-        let item = plan_item("just", &uniform("just --completions {shell}"), &SHELLS);
+        let item = plan_item(
+            "just",
+            &uniform("just --completions {shell}"),
+            &SHELLS,
+            &no_files,
+        );
         assert_eq!(
             run_of(&item),
             ("just --completions {shell}", vec!["bash", "zsh", "fish"])
@@ -531,7 +748,12 @@ mod tests {
 
     #[test]
     fn test_the_shell_name_inside_a_word_is_part_of_the_template() {
-        let item = plan_item("xh", &uniform("xh --generate=complete-{shell}"), &SHELLS);
+        let item = plan_item(
+            "xh",
+            &uniform("xh --generate=complete-{shell}"),
+            &SHELLS,
+            &no_files,
+        );
         assert_eq!(run_of(&item).0, "xh --generate=complete-{shell}");
     }
 
@@ -541,26 +763,37 @@ mod tests {
             "cargo",
             &uniform("rustup completions {shell} cargo"),
             &SHELLS,
+            &no_files,
         );
         assert_eq!(run_of(&item).0, "rustup completions {shell} cargo");
     }
 
     #[test]
     fn test_a_tool_name_that_contains_a_shell_name_is_left_alone() {
-        let item = plan_item("bashly", &uniform("bashly completions {shell}"), &SHELLS);
+        let item = plan_item(
+            "bashly",
+            &uniform("bashly completions {shell}"),
+            &SHELLS,
+            &no_files,
+        );
         assert_eq!(run_of(&item).0, "bashly completions {shell}");
     }
 
     #[test]
     fn test_shells_are_limited_to_the_ones_the_entry_has() {
         let entry = entry(Some("kp --comp zsh"), Some("kp --comp bash"), None);
-        let item = plan_item("kp", &entry, &["bash", "zsh"]);
+        let item = plan_item("kp", &entry, &["bash", "zsh"], &no_files);
         assert_eq!(run_of(&item), ("kp --comp {shell}", vec!["bash", "zsh"]));
     }
 
     #[test]
     fn test_only_the_shells_asked_for_are_emitted() {
-        let item = plan_item("just", &uniform("just --completions {shell}"), &["fish"]);
+        let item = plan_item(
+            "just",
+            &uniform("just --completions {shell}"),
+            &["fish"],
+            &no_files,
+        );
         assert_eq!(run_of(&item), ("just --completions {shell}", vec!["fish"]));
     }
 
@@ -573,7 +806,7 @@ mod tests {
             Some("pdm completion bash"),
             Some("pdm completion fish"),
         );
-        let item = plan_item("pdm", &entry, &SHELLS);
+        let item = plan_item("pdm", &entry, &SHELLS, &no_files);
         assert_eq!(
             run_of(&item),
             ("pdm completion {shell}", vec!["bash", "fish"])
@@ -583,34 +816,121 @@ mod tests {
         assert!(item.skips[0].reason.contains("pipe"), "{:?}", item.skips[0]);
     }
 
+    // Environment variables
+
     #[test]
-    fn test_an_env_prefix_is_skipped() {
+    fn test_an_env_prefix_becomes_the_env_of_the_entry() {
         let entry = entry(
             Some("env SHELL=zsh bun completions"),
             Some("env SHELL=bash bun completions"),
             Some("env SHELL=fish bun completions"),
         );
-        let item = plan_item("bun", &entry, &SHELLS);
-        assert!(item.run.is_none());
-        assert_eq!(item.skips.len(), 1);
-        assert_eq!(item.skips[0].shells, strings(&SHELLS));
-        assert!(item.skips[0].reason.contains("env"), "{:?}", item.skips[0]);
+        let item = plan_item("bun", &entry, &SHELLS, &no_files);
+        assert_eq!(
+            run_of(&item),
+            ("bun completions", vec!["bash", "zsh", "fish"])
+        );
+        assert_eq!(env_of(&item), vec![("SHELL", "{shell}")]);
+        assert!(item.skips.is_empty());
     }
 
     #[test]
-    fn test_a_leading_variable_assignment_is_skipped() {
-        let entry = entry(Some("COMPLETE=zsh jj"), None, None);
-        let item = plan_item("jj", &entry, &["zsh"]);
-        assert!(item.run.is_none());
-        assert!(item.skips[0].reason.contains("env"));
+    fn test_a_leading_variable_assignment_becomes_the_env_of_the_entry() {
+        let item = plan_item(
+            "jj",
+            &entry(Some("COMPLETE=zsh jj"), None, None),
+            &["zsh"],
+            &no_files,
+        );
+        assert_eq!(run_of(&item), ("jj", vec!["zsh"]));
+        assert_eq!(env_of(&item), vec![("COMPLETE", "{shell}")]);
+    }
+
+    #[test]
+    fn test_the_shell_name_inside_an_env_value_is_templated() {
+        let entry = entry(
+            Some("env _OCI_COMPLETE=zsh_source oci"),
+            Some("env _OCI_COMPLETE=bash_source oci"),
+            None,
+        );
+        let item = plan_item("oci", &entry, &SHELLS, &no_files);
+        assert_eq!(run_of(&item), ("oci", vec!["bash", "zsh"]));
+        assert_eq!(env_of(&item), vec![("_OCI_COMPLETE", "{shell}_source")]);
+    }
+
+    #[test]
+    fn test_an_env_value_that_does_not_name_the_shell_stays_as_it_is() {
+        let item = plan_item(
+            "tool",
+            &uniform("env NO_COLOR=1 tool completion {shell}"),
+            &SHELLS,
+            &no_files,
+        );
+        assert_eq!(env_of(&item), vec![("NO_COLOR", "1")]);
+        assert_eq!(run_of(&item).0, "tool completion {shell}");
+    }
+
+    #[test]
+    fn test_shells_with_the_same_command_but_another_env_are_not_one_entry() {
+        let entry = entry(
+            Some("env KIND=zsh_source tool"),
+            Some("env KIND=bash_source tool"),
+            Some("env KIND=fish tool"),
+        );
+        let item = plan_item("tool", &entry, &SHELLS, &no_files);
+        assert_eq!(run_of(&item), ("tool", vec!["bash", "zsh"]));
+        assert_eq!(item.skips[0].shells, strings(&["fish"]));
+    }
+
+    #[test]
+    fn test_an_env_prefix_before_a_pipe_is_still_skipped() {
+        let entry = entry(Some("env A=zsh tool completion | sed 's/a/b/'"), None, None);
+        let item = plan_item("tool", &entry, &["zsh"], &no_files);
+        assert!(item.source.is_none());
+        assert!(item.skips[0].reason.contains("pipe"));
+    }
+
+    #[test]
+    fn test_path_in_the_env_prefix_is_skipped() {
+        let entry = entry(Some("env PATH=/opt/bin tool completion zsh"), None, None);
+        let item = plan_item("tool", &entry, &["zsh"], &no_files);
+        assert!(item.source.is_none());
+        assert!(item.skips[0].reason.contains("PATH"));
+    }
+
+    #[test]
+    fn test_an_env_option_is_skipped() {
+        let entry = entry(Some("env -i tool completion zsh"), None, None);
+        let item = plan_item("tool", &entry, &["zsh"], &no_files);
+        assert!(item.source.is_none());
+        assert!(item.skips[0].reason.contains("-i"));
+    }
+
+    #[test]
+    fn test_a_quoted_env_value_is_skipped() {
+        let entry = entry(Some("env A=\"x y\" tool completion zsh"), None, None);
+        let item = plan_item("tool", &entry, &["zsh"], &no_files);
+        assert!(item.source.is_none());
+        assert!(item.skips[0].reason.contains("quoting"));
+    }
+
+    #[test]
+    fn test_an_assignment_after_the_command_is_not_an_env_prefix() {
+        let entry = entry(None, None, Some("scw autocomplete script shell=fish"));
+        let item = plan_item("scw", &entry, &["fish"], &no_files);
+        assert_eq!(
+            run_of(&item),
+            ("scw autocomplete script shell={shell}", vec!["fish"])
+        );
+        assert!(env_of(&item).is_empty());
     }
 
     #[test]
     fn test_a_command_from_another_tool_is_skipped() {
         let mut entry = uniform("register-python-argcomplete -s {shell} pipx");
         entry.completions.requires = Some("pipx:argcomplete".to_string());
-        let item = plan_item("pipx", &entry, &SHELLS);
-        assert!(item.run.is_none());
+        let item = plan_item("pipx", &entry, &SHELLS, &no_files);
+        assert!(item.source.is_none());
         assert!(
             item.skips[0].reason.contains("pipx:argcomplete"),
             "{:?}",
@@ -618,13 +938,106 @@ mod tests {
         );
     }
 
-    #[test]
-    fn test_bundled_files_are_skipped() {
+    // Files the tool ships
+
+    fn zoxide() -> ToolEntry {
         let mut entry = entry(Some("_zoxide"), Some("zoxide.bash"), Some("zoxide.fish"));
         entry.completions.bundled = Some(true);
-        let item = plan_item("zoxide", &entry, &SHELLS);
-        assert!(item.run.is_none());
-        assert!(item.skips[0].reason.contains("bundled"));
+        entry
+    }
+
+    fn files_of(item: &Item) -> Vec<(&str, &str)> {
+        let Some(Source::Files(files)) = &item.source else {
+            panic!("a files entry, got {item:?}");
+        };
+        files
+            .iter()
+            .map(|(shell, path)| (shell.as_str(), path.as_str()))
+            .collect()
+    }
+
+    #[test]
+    fn test_bundled_files_become_a_path_per_shell() {
+        let item = plan_item("zoxide", &zoxide(), &SHELLS, &in_completions_folder);
+        assert_eq!(
+            files_of(&item),
+            vec![
+                ("bash", "completions/zoxide.bash"),
+                ("zsh", "completions/_zoxide"),
+                ("fish", "completions/zoxide.fish"),
+            ]
+        );
+        assert!(item.skips.is_empty());
+    }
+
+    #[test]
+    fn test_a_bundled_file_that_is_not_found_is_skipped_with_the_reason() {
+        let locate = |filename: &str| match filename {
+            "zoxide.fish" => Err("the installed tool has no file named zoxide.fish".to_string()),
+            _ => in_completions_folder(filename),
+        };
+        let item = plan_item("zoxide", &zoxide(), &SHELLS, &locate);
+        assert_eq!(files_of(&item).len(), 2);
+        assert_eq!(item.skips.len(), 1);
+        assert_eq!(item.skips[0].shells, strings(&["fish"]));
+        assert!(item.skips[0].reason.contains("zoxide.fish"));
+    }
+
+    #[test]
+    fn test_a_bundled_entry_with_no_file_found_is_only_a_comment() {
+        let item = plan_item("zoxide", &zoxide(), &SHELLS, &no_files);
+        assert!(item.source.is_none());
+        assert_eq!(item.skips.len(), 3);
+    }
+
+    #[test]
+    fn test_only_the_shells_asked_for_get_a_bundled_path() {
+        let item = plan_item("zoxide", &zoxide(), &["zsh"], &in_completions_folder);
+        assert_eq!(files_of(&item), vec![("zsh", "completions/_zoxide")]);
+    }
+
+    #[test]
+    fn test_a_files_entry_is_written_with_a_path_per_shell_and_no_shells_key() {
+        let item = plan_item("zoxide", &zoxide(), &SHELLS, &in_completions_folder);
+        let out = render_one(item);
+        let table: toml::Table = toml::from_str(&out).expect("valid TOML");
+        let zoxide = &table["completions"]["zoxide"];
+        assert_eq!(zoxide["files"]["zsh"].as_str(), Some("completions/_zoxide"));
+        assert_eq!(
+            zoxide["files"]["fish"].as_str(),
+            Some("completions/zoxide.fish")
+        );
+        assert!(zoxide.get("shells").is_none());
+        assert!(zoxide.get("run").is_none());
+    }
+
+    #[test]
+    fn test_an_env_entry_is_written_as_an_inline_table() {
+        let entry = entry(Some("env SHELL=zsh bun completions"), None, None);
+        let out = render_one(plan_item("bun", &entry, &["zsh"], &no_files));
+        let table: toml::Table = toml::from_str(&out).expect("valid TOML");
+        let bun = &table["completions"]["bun"];
+        assert_eq!(bun["run"].as_str(), Some("bun completions"));
+        assert_eq!(bun["env"]["SHELL"].as_str(), Some("{shell}"));
+    }
+
+    #[test]
+    fn test_the_relative_path_goes_up_out_of_the_executables_folder() {
+        use std::path::Path;
+        assert_eq!(
+            relative_path(
+                Path::new("/i/zoxide/0.9.0"),
+                Path::new("/i/zoxide/0.9.0/completions/_zoxide")
+            ),
+            Path::new("completions/_zoxide")
+        );
+        assert_eq!(
+            relative_path(
+                Path::new("/i/tool/1.0/bin"),
+                Path::new("/i/tool/1.0/share/zsh/_tool")
+            ),
+            Path::new("../share/zsh/_tool")
+        );
     }
 
     #[test]
@@ -634,7 +1047,7 @@ mod tests {
             Some("tool completion bash"),
             Some("tool --fish-completions"),
         );
-        let item = plan_item("tool", &entry, &SHELLS);
+        let item = plan_item("tool", &entry, &SHELLS, &no_files);
         assert_eq!(
             run_of(&item),
             ("tool completion {shell}", vec!["bash", "zsh"])
@@ -644,8 +1057,13 @@ mod tests {
 
     #[test]
     fn test_a_name_mise_cannot_register_is_skipped() {
-        let item = plan_item("a b", &uniform("tool completion {shell}"), &SHELLS);
-        assert!(item.run.is_none());
+        let item = plan_item(
+            "a b",
+            &uniform("tool completion {shell}"),
+            &SHELLS,
+            &no_files,
+        );
+        assert!(item.source.is_none());
         assert!(!item.skips.is_empty());
     }
 
@@ -657,7 +1075,12 @@ mod tests {
 
     #[test]
     fn test_an_entry_is_written_in_table_form_with_its_shells() {
-        let item = plan_item("just", &uniform("just --completions {shell}"), &SHELLS);
+        let item = plan_item(
+            "just",
+            &uniform("just --completions {shell}"),
+            &SHELLS,
+            &no_files,
+        );
         assert_eq!(
             render_one(item),
             "[completions]\njust = { run = \"just --completions {shell}\", shells = [\"bash\", \"zsh\", \"fish\"] }\n"
@@ -668,7 +1091,7 @@ mod tests {
     fn test_a_skipped_command_is_a_one_line_comment_with_the_reason() {
         let mut bundled = entry(Some("_zoxide"), None, None);
         bundled.completions.bundled = Some(true);
-        let out = render_one(plan_item("zoxide", &bundled, &["zsh"]));
+        let out = render_one(plan_item("zoxide", &bundled, &["zsh"], &no_files));
         let comment: Vec<_> = out.lines().filter(|l| l.starts_with('#')).collect();
         assert_eq!(comment.len(), 1);
         assert!(comment[0].starts_with("# zoxide: skipped, "), "{out}");
@@ -681,7 +1104,7 @@ mod tests {
             Some("pdm completion bash"),
             Some("pdm completion fish"),
         );
-        let out = render_one(plan_item("pdm", &entry, &SHELLS));
+        let out = render_one(plan_item("pdm", &entry, &SHELLS, &no_files));
         assert!(out
             .contains("pdm = { run = \"pdm completion {shell}\", shells = [\"bash\", \"fish\"] }"));
         assert!(
@@ -701,7 +1124,7 @@ mod tests {
             None,
             None,
         );
-        let out = render_one(plan_item("tool", &entry, &["zsh"]));
+        let out = render_one(plan_item("tool", &entry, &["zsh"], &no_files));
         let table: toml::Table = toml::from_str(&out).expect("valid TOML");
         assert_eq!(
             table["completions"]["tool"]["run"].as_str(),
@@ -711,7 +1134,12 @@ mod tests {
 
     #[test]
     fn test_a_command_name_that_is_not_a_bare_key_is_quoted() {
-        let item = plan_item("fd.rs", &uniform("fd.rs completion {shell}"), &SHELLS);
+        let item = plan_item(
+            "fd.rs",
+            &uniform("fd.rs completion {shell}"),
+            &SHELLS,
+            &no_files,
+        );
         let out = render_one(item);
         let table: toml::Table = toml::from_str(&out).expect("valid TOML");
         assert!(table["completions"]
@@ -725,12 +1153,18 @@ mod tests {
         let mut bundled = entry(Some("_zoxide"), None, None);
         bundled.completions.bundled = Some(true);
         let items = vec![
-            plan_item("zoxide", &bundled, &["zsh"]),
-            plan_item("just", &uniform("just --completions {shell}"), &SHELLS),
+            plan_item("zoxide", &bundled, &["zsh"], &no_files),
+            plan_item(
+                "just",
+                &uniform("just --completions {shell}"),
+                &SHELLS,
+                &no_files,
+            ),
             plan_item(
                 "atuin",
                 &uniform("atuin gen-completions --shell {shell}"),
                 &SHELLS,
+                &no_files,
             ),
         ];
         let out = render(&items);
@@ -824,7 +1258,7 @@ mod tests {
     fn test_a_command_mise_completes_in_every_shell_is_left_out_without_a_comment() {
         let registry = registry_of(vec![("just", uniform("just --completions {shell}"))]);
         let found = candidates(&registry, &installed(&[("just", "just")]));
-        let items = plan(&found, |_, _| true);
+        let items = plan(&found, |_, _| true, no_candidate_files);
         assert!(items.is_empty());
     }
 
@@ -832,7 +1266,7 @@ mod tests {
     fn test_only_the_shells_mise_does_not_complete_are_emitted() {
         let registry = registry_of(vec![("just", uniform("just --completions {shell}"))]);
         let found = candidates(&registry, &installed(&[("just", "just")]));
-        let items = plan(&found, |_, shell| shell == "zsh");
+        let items = plan(&found, |_, shell| shell == "zsh", no_candidate_files);
         assert_eq!(
             run_of(&items[0]),
             ("just --completions {shell}", vec!["bash", "fish"])
@@ -868,12 +1302,12 @@ mod tests {
     #[test]
     fn test_a_covered_command_is_not_commented_even_when_it_could_not_be_represented() {
         let registry = registry_of(vec![(
-            "bun",
-            entry(Some("env SHELL=zsh bun completions"), None, None),
+            "pdm",
+            entry(Some("pdm completion zsh | sed 's/a/b/'"), None, None),
         )]);
-        let found = candidates(&registry, &installed(&[("bun", "bun")]));
-        assert!(plan(&found, |_, _| true).is_empty());
-        assert_eq!(plan(&found, |_, _| false).len(), 1);
+        let found = candidates(&registry, &installed(&[("pdm", "pdm")]));
+        assert!(plan(&found, |_, _| true, no_candidate_files).is_empty());
+        assert_eq!(plan(&found, |_, _| false, no_candidate_files).len(), 1);
     }
 
     #[test]
@@ -889,8 +1323,8 @@ mod tests {
             &installed(&[("just", "just"), ("atuin", "atuin")]),
         );
         let mise = |command: &str, _: &str| command == "atuin";
-        let first = render(&plan(&found, mise));
-        let second = render(&plan(&found, mise));
+        let first = render(&plan(&found, mise, no_candidate_files));
+        let second = render(&plan(&found, mise, no_candidate_files));
         assert_eq!(first, second);
         assert!(first.contains("just = "));
         assert!(!first.contains("atuin = "));
