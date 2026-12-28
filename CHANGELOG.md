@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.26](https://github.com/alltuner/mise-completions-sync/compare/v0.5.25...v0.5.26) (2026-12-28)
+
+
+### Features
+
+* export env and bundled-file entries, and a guide to move to mise's completions ([#240](https://github.com/alltuner/mise-completions-sync/issues/240)) ([227442d](https://github.com/alltuner/mise-completions-sync/commit/227442da0c84b7d4cee10024131234262929a0ff))
+
 ## [0.5.25](https://github.com/alltuner/mise-completions-sync/compare/v0.5.24...v0.5.25) (2026-12-28)
 
 
