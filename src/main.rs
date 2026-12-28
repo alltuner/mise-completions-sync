@@ -79,6 +79,16 @@ fn format_list_entry(tool: &str, provided_by: Option<&str>) -> String {
     }
 }
 
+/// One line per registry tool, sorted by tool name.
+fn list_lines(registry: &registry::Registry) -> Vec<String> {
+    let mut tools: Vec<_> = registry.tools.iter().collect();
+    tools.sort_by_key(|(tool, _)| *tool);
+    tools
+        .into_iter()
+        .map(|(tool, entry)| format_list_entry(tool, entry.provided_by.as_deref()))
+        .collect()
+}
+
 fn main() {
     if let Err(e) = run() {
         eprintln!("error: {e}");
@@ -95,11 +105,8 @@ fn run() -> Result<(), sync::Error> {
         Some(Commands::List) => {
             let registry = registry::load_registry()?;
             println!("Tools with completion support:");
-            for (tool, entry) in &registry.tools {
-                println!(
-                    "  {}",
-                    format_list_entry(tool, entry.provided_by.as_deref())
-                );
+            for line in list_lines(&registry) {
+                println!("  {line}");
             }
             Ok(())
         }
@@ -131,6 +138,27 @@ mod tests {
 
     fn parse(args: &[&str]) -> Result<Cli, clap::Error> {
         Cli::try_parse_from(args)
+    }
+
+    #[test]
+    fn test_list_lines_are_sorted_by_tool_name() {
+        let tools = ["zoxide", "bat", "uvx", "kubectl", "age", "mise", "fd", "jq"];
+        let registry = registry::Registry {
+            tools: tools
+                .iter()
+                .map(|name| {
+                    let entry = registry::ToolEntry {
+                        completions: serde_json::from_str("{}").unwrap(),
+                        provided_by: None,
+                    };
+                    (name.to_string(), entry)
+                })
+                .collect(),
+            disabled: std::collections::HashMap::new(),
+        };
+        let mut expected: Vec<String> = tools.iter().map(|t| t.to_string()).collect();
+        expected.sort();
+        assert_eq!(list_lines(&registry), expected);
     }
 
     #[test]
