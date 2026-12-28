@@ -79,6 +79,8 @@ jobs:
           target: ${{ matrix.target }}
           args: --release --locked
           strip: true
+          # Release files come from a clean build.
+          use-rust-cache: false
 
       - name: Create archive
         run: |
