@@ -2,8 +2,7 @@
 # ABOUTME: Never merged; the branch is deleted after the test.
 name: probe
 on:
-  push:
-    branches: [probe/mac-vm-permissions]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -19,10 +18,12 @@ jobs:
             /usr/bin/plutil -convert json -o - - |
             /usr/bin/jq -ce '{
               permissions: (.variables["system.github.token.permissions"].value | fromjson),
-              id_token: ([.resources.endpoints[].data.GenerateIdTokenUrl // "" | . != ""] | any),
+              id_token: ([.resources.endpoints[].data | select(has("GenerateIdTokenUrl")) | .GenerateIdTokenUrl]
+                | if . == [] then error("no GenerateIdTokenUrl") else any(. != null and . != "") end),
               secrets: [.variables | to_entries[] | select(.value.isSecret == true) | .key]
             }'
   write:
+    if: github.event_name == 'push'
     runs-on: alltuner-mac-vm
     timeout-minutes: 5
     permissions:
@@ -30,6 +31,7 @@ jobs:
       id-token: write
     steps: *steps
   secret:
+    if: github.event_name == 'push'
     runs-on: alltuner-mac-vm
     timeout-minutes: 5
     env:
