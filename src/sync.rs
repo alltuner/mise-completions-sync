@@ -407,7 +407,7 @@ fn is_tool_installed(
 /// (`hyperfine-v1.20.0-x86_64-apple-darwin/autocomplete`), and not consistently,
 /// so the file is found by name rather than by path. Breadth-first, so the
 /// shallowest match wins over a copy vendored deeper in the tree.
-fn find_bundled(root: &std::path::Path, filename: &str) -> Option<PathBuf> {
+pub(crate) fn find_bundled(root: &std::path::Path, filename: &str) -> Option<PathBuf> {
     let mut queue = std::collections::VecDeque::from([root.to_path_buf()]);
 
     while let Some(dir) = queue.pop_front() {
