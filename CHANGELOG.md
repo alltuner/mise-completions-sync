@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.28](https://github.com/alltuner/mise-completions-sync/compare/v0.5.27...v0.5.28) (2026-12-29)
+
+
+### CI/CD Changes
+
+* build the Linux release binaries without a Rust cache ([#250](https://github.com/alltuner/mise-completions-sync/issues/250)) ([b59f3f7](https://github.com/alltuner/mise-completions-sync/commit/b59f3f7e27653accfc3b523c4bbe0024eed240db))
+* build the macOS release archives on the Mac VMs ([#249](https://github.com/alltuner/mise-completions-sync/issues/249)) ([409994d](https://github.com/alltuner/mise-completions-sync/commit/409994d20164483d583ac9b4d29e1858c42fc3e2))
+* build the macOS release binaries on macos-15 ([#246](https://github.com/alltuner/mise-completions-sync/issues/246)) ([6050866](https://github.com/alltuner/mise-completions-sync/commit/6050866dfd91634ffebeb806909b3786f70ef51a))
+
 ## [0.5.27](https://github.com/alltuner/mise-completions-sync/compare/v0.5.26...v0.5.27) (2026-12-28)
 
 
