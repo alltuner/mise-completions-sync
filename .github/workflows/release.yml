@@ -95,7 +95,7 @@ jobs:
 
   # build.yml builds the macOS archives on the Mac VMs. This job takes them only from its push run on main
   # for this exact commit, and publishes them. Recovery: re-run all jobs of that build run, so `pick`
-  # runs again, then re-run the failed jobs here. The artifact is kept for 7 days.
+  # runs again, then re-run the failed jobs here. The artifact is kept for 90 days.
   macos-archives:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
