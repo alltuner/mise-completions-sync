@@ -101,7 +101,8 @@ jobs:
     if: ${{ needs.release-please.outputs.release_created }}
     permissions:
       actions: read
-    uses: alltuner/.github/.github/workflows/find-macos-build.yml@718644a49529617832629a79e96e1f8177518aab
+      contents: read
+    uses: alltuner/.github/.github/workflows/find-macos-build.yml@7c02a805a7c693a7c183fc5bc463010122efd125
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
 
