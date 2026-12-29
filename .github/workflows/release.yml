@@ -93,103 +93,21 @@ jobs:
           tag_name: ${{ needs.release-please.outputs.tag_name }}
           files: mise-completions-sync-${{ matrix.target }}.tar.gz
 
-  # build.yml builds the macOS archives on the Mac VMs. This job takes them only from its push run on main
-  # for this exact commit, and publishes them. Recovery: re-run all jobs of that build run, so `pick`
-  # runs again, then re-run the failed jobs here. The artifact is kept for 90 days.
+  # build.yml builds the macOS archives on the Mac VMs. The shared workflow takes them only from
+  # its push run on main for the tag's commit, checks them and publishes them. Its header has the
+  # recovery steps.
   macos-archives:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
     permissions:
       actions: read
       contents: write
-    steps:
-      - name: Wait for the build run of the release commit
-        id: build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: |
-          set -o pipefail
-          # The tag's commit, not this run's: a later push or a manual start can create the release.
-          SHA=$(gh api "repos/$REPO/commits/$TAG" --jq .sha)
-          echo "Release commit: $SHA"
-          appear_deadline=$((SECONDS + 10 * 60))
-          deadline=$((SECONDS + 70 * 60))
-          while :; do
-            if ! response=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?head_sha=$SHA&event=push&branch=main&per_page=20"); then
-              echo "::warning::Could not list the build runs. Trying again."
-              sleep 30
-              continue
-            fi
-            runs=$(jq --arg sha "$SHA" --arg repo "$REPO" '[.workflow_runs[] | select(
-              .head_sha == $sha and .event == "push" and .head_branch == "main" and
-              .path == ".github/workflows/build.yml" and
-              .repository.full_name == $repo and .head_repository.full_name == $repo)]' <<<"$response")
-            count=$(jq length <<<"$runs")
-            if (( count > 1 )); then
-              echo "::error::Found $count build runs for $SHA. Expected one."
-              exit 1
-            fi
-            if (( count == 1 )); then
-              id=$(jq -r '.[0].id' <<<"$runs")
-              url=$(jq -r '.[0].html_url' <<<"$runs")
-              status=$(jq -r '.[0].status' <<<"$runs")
-              conclusion=$(jq -r '.[0].conclusion' <<<"$runs")
-              if [[ "$status" == completed ]]; then
-                if [[ "$conclusion" == success ]]; then
-                  echo "Build run: $url"
-                  echo "id=$id" >> "$GITHUB_OUTPUT"
-                  exit 0
-                fi
-                echo "::error::Build run $url ended with '$conclusion'. Re-run all its jobs (gh run rerun $id), then re-run the failed jobs here."
-                exit 1
-              fi
-            fi
-            if (( count == 0 && SECONDS > appear_deadline )); then
-              echo "::error::build.yml has no push run on main for $SHA after 10 minutes, so there are no macOS archives to publish for $TAG. A manual run of build.yml is never a release source."
-              exit 1
-            fi
-            if (( SECONDS > deadline )); then
-              echo "::error::No finished build run for $SHA after 70 minutes. Check the Build workflow, then re-run the failed jobs here."
-              exit 1
-            fi
-            sleep 30
-          done
-
-      - name: Download the archives
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ steps.build.outputs.id }}
-        run: gh run download "$RUN_ID" --repo "$REPO" --name macos-archives --dir dist
-
-      # A Mac binary can't run here; build.yml ran both. This checks what Linux can see.
-      - name: Check the archives
-        env:
-          VERSION: ${{ needs.release-please.outputs.version }}
-        run: |
-          cd dist
-          for pair in aarch64-apple-darwin:arm64 x86_64-apple-darwin:x86_64; do
-            target=${pair%%:*} arch=${pair##*:}
-            archive="mise-completions-sync-$target.tar.gz"
-            [[ "$(tar -tzf "$archive")" == misecompsync ]] || { echo "::error::$archive must hold only misecompsync"; exit 1; }
-            tar -xzf "$archive" -O misecompsync > "bin-$target"
-            grep -q "Mach-O 64-bit.*$arch" <<<"$(file "bin-$target")" || { file "bin-$target"; echo "::error::$archive is not $arch"; exit 1; }
-            grep -a -q -F "$VERSION" "bin-$target" || { echo "::error::$archive does not contain version $VERSION"; exit 1; }
-            sha256sum "$archive"
-          done
-          rm bin-*
-
-      - name: Upload to release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ needs.release-please.outputs.tag_name }}
-          files: |
-            dist/mise-completions-sync-aarch64-apple-darwin.tar.gz
-            dist/mise-completions-sync-x86_64-apple-darwin.tar.gz
+    uses: alltuner/.github/.github/workflows/macos-archives.yml@23a8b5ebdfa129ae35e69e3d3470fc8f951b9bfa
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      version: ${{ needs.release-please.outputs.version }}
+      archive-prefix: mise-completions-sync
+      binaries: misecompsync
 
   checksums:
     needs: [release-please, build-binaries, macos-archives]
