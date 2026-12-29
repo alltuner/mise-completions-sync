@@ -77,10 +77,13 @@ jobs:
           check aarch64-apple-darwin arm64 11.0
           check x86_64-apple-darwin x86_64 10.12
 
+      # Each archive holds exactly the binary: release.yml publishes the archives as they are.
       - name: Create archives
         run: |
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            tar -czvf "mise-completions-sync-$target.tar.gz" -C "target/$target/release" misecompsync
+            archive="mise-completions-sync-$target.tar.gz"
+            tar -czvf "$archive" -C "target/$target/release" misecompsync
+            [[ "$(tar -tzf "$archive")" == misecompsync ]] || { tar -tzf "$archive"; echo "::error::$archive must hold only misecompsync"; exit 1; }
           done
 
       - uses: actions/upload-artifact@v7
