@@ -88,4 +88,4 @@ jobs:
           name: macos-archives
           path: mise-completions-sync-*-apple-darwin.tar.gz
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
