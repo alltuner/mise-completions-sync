@@ -40,6 +40,10 @@ jobs:
     permissions:
       contents: read
     steps:
+      # Names the VM image that built the archives; GitHub's Macs have no such file.
+      - name: Show the VM image
+        run: cat /usr/local/alltuner/image 2>/dev/null || echo "GitHub-hosted runner, no VM image"
+
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
