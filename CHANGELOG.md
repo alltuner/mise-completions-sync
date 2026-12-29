@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.29](https://github.com/alltuner/mise-completions-sync/compare/v0.5.28...v0.5.29) (2026-12-29)
+
+
+### CI/CD Changes
+
+* find the Mac build run with the shared alltuner/.github workflow ([#254](https://github.com/alltuner/mise-completions-sync/issues/254)) ([a31026c](https://github.com/alltuner/mise-completions-sync/commit/a31026c40d399613ae477791a647fd1f4853804d))
+* keep the macOS build artifact for 90 days ([#252](https://github.com/alltuner/mise-completions-sync/issues/252)) ([a259d04](https://github.com/alltuner/mise-completions-sync/commit/a259d04cae33275d88177ab2fcb3cd80619dbdb3))
+
 ## [0.5.28](https://github.com/alltuner/mise-completions-sync/compare/v0.5.27...v0.5.28) (2026-12-29)
 
 
