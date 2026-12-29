@@ -93,21 +93,42 @@ jobs:
           tag_name: ${{ needs.release-please.outputs.tag_name }}
           files: mise-completions-sync-${{ matrix.target }}.tar.gz
 
-  # build.yml builds the macOS archives on the Mac VMs. The shared workflow takes them only from
-  # its push run on main for the tag's commit, checks them and publishes them. Its header has the
-  # recovery steps.
-  macos-archives:
+  # build.yml builds and checks the macOS archives on the Mac VMs. The shared workflow finds its
+  # push run on main for the tag's commit; this repo publishes the archives from that run. The
+  # shared workflow's header has the recovery steps.
+  macos-build:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
     permissions:
       actions: read
-      contents: write
-    uses: alltuner/.github/.github/workflows/macos-archives.yml@23a8b5ebdfa129ae35e69e3d3470fc8f951b9bfa
+    uses: alltuner/.github/.github/workflows/find-macos-build.yml@718644a49529617832629a79e96e1f8177518aab
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
-      version: ${{ needs.release-please.outputs.version }}
-      archive-prefix: mise-completions-sync
-      binaries: misecompsync
+
+  macos-archives:
+    needs: [release-please, macos-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # download-artifact reads run-id only when github-token is set.
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-archives
+          path: dist
+          run-id: ${{ needs.macos-build.outputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.release-please.outputs.tag_name }}
+          files: |
+            dist/mise-completions-sync-aarch64-apple-darwin.tar.gz
+            dist/mise-completions-sync-x86_64-apple-darwin.tar.gz
+          fail_on_unmatched_files: true
 
   checksums:
     needs: [release-please, build-binaries, macos-archives]
