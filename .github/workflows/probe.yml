@@ -2,6 +2,8 @@
 # ABOUTME: Never merged; the branch is deleted after the test.
 name: probe
 on:
+  push:
+    branches: [probe/mac-vm-permissions]
   pull_request:
 permissions:
   contents: read
@@ -10,6 +12,7 @@ jobs:
     runs-on: alltuner-mac-vm
     timeout-minutes: 5
     steps: &steps
+      - run: cat /usr/local/alltuner/image
       - run: |
           set -euo pipefail
           logs=("$HOME"/actions-runner/_diag/Worker_*.log)
