@@ -1,5 +1,5 @@
 // ABOUTME: Shell-specific handling for completion files.
-// ABOUTME: Each shell has different naming conventions for completions.
+// ABOUTME: Each shell has different naming conventions and file-content needs for completions.
 
 /// Get the completion filename for a given shell and tool
 pub fn completion_filename(shell: &str, tool: &str) -> String {
@@ -12,6 +12,43 @@ pub fn completion_filename(shell: &str, tool: &str) -> String {
         "fish" => format!("{tool}.fish"),
         _ => tool.to_string(),
     }
+}
+
+/// Appended to every zsh completion file.
+///
+/// A zsh completion file in fpath is the body of an autoloaded function: the
+/// first Tab runs it, and it must produce the matches itself. Some tools print a
+/// script meant to be sourced instead (pnpm, gog's `compdef _gog gog`, bw's
+/// `function _bw {...}`): run as the autoloaded body, it defines or registers
+/// its completer but never calls it, so the first Tab completes nothing.
+///
+/// This calls the completer the script registered for the command, or else
+/// `_<command>`, when that is a function other than the one running. Scripts
+/// that already complete when autoloaded (cobra's `funcstack` check, plain
+/// `_arguments` bodies) leave the command mapped to the running function, so
+/// they are not called twice.
+const ZSH_AUTOLOAD_SHIM: &str = r#"
+# Added by mise-completions-sync: call the completer when this script was
+# written to be sourced and so only defined or registered it.
+if [[ -n ${service-} ]]; then
+  local __mcs_fn=${_comps[$service]-}
+  [[ $__mcs_fn == ${funcstack[1]} ]] && __mcs_fn=_$service
+  if [[ $__mcs_fn != ${funcstack[1]} ]] && (( ${+functions[$__mcs_fn]} )); then
+    $__mcs_fn "$@"
+  fi
+fi
+"#;
+
+/// Turn a tool's completion output into the file written for a shell.
+pub fn completion_contents(shell: &str, output: &[u8]) -> Vec<u8> {
+    let mut contents = output.to_vec();
+    if shell == "zsh" {
+        if !contents.ends_with(b"\n") {
+            contents.push(b'\n');
+        }
+        contents.extend_from_slice(ZSH_AUTOLOAD_SHIM.as_bytes());
+    }
+    contents
 }
 
 /// Extract tool name from a completion filename
@@ -53,5 +90,20 @@ mod tests {
             tool_from_filename("fish", "kubectl.fish"),
             Some("kubectl".to_string())
         );
+    }
+
+    #[test]
+    fn test_zsh_contents_get_autoload_shim() {
+        let contents = completion_contents("zsh", b"#compdef gog\ncompdef _gog gog");
+        let text = String::from_utf8(contents).unwrap();
+        assert!(text.starts_with("#compdef gog\ncompdef _gog gog\n"));
+        assert!(text.ends_with(ZSH_AUTOLOAD_SHIM));
+    }
+
+    #[test]
+    fn test_bash_and_fish_contents_unchanged() {
+        let output = b"complete -F _gog gog\n";
+        assert_eq!(completion_contents("bash", output), output);
+        assert_eq!(completion_contents("fish", output), output);
     }
 }
