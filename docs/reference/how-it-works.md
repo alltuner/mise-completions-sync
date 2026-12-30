@@ -10,7 +10,7 @@ sidebar:
 1. **Find the installed tools.** `misecompsync` runs `mise ls --installed --json`, with any scope flag you gave. With `--new-only` it reads `MISE_INSTALLED_TOOLS` instead.
 2. **Match them against the registry.** A tool installed under a backend prefix, such as `aqua:reteps/dockerfmt`, matches on its short name, `dockerfmt`. When a bare tool and a prefixed one share a short name, the bare one wins. A tool whose entry has `provided_by` matches when its provider is installed.
 3. **Run the completion command.** For each tool and shell, it runs the registry command through `mise x <tool> -- <command>`. The command resolves against the version that mise installed, not against whatever is on your `PATH`. An entry with `requires` adds the helper to the same `mise x`. A bundled entry runs nothing and copies a file from the install folder.
-4. **Write the file.** The output goes to the shell's folder. A command that exits with 0 but prints nothing is an error, and no file is written.
+4. **Write the file.** The output goes to the shell's folder. A command that exits with 0 but prints nothing is an error, and no file is written. A zsh file gets a short snippet at the end. Some tools print a script that is meant to be sourced, and zsh autoloads it from `fpath` instead. The snippet calls the completer that the script defines, so the first Tab completes. A bundled file is copied as it is.
 
 When a command writes to stderr and still succeeds, the lines print with the tool name in front. mise reports an on-demand install of a `requires` tool this way.
 

@@ -44,6 +44,7 @@ CI runs `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo build --relea
 It also runs the docs checks below.
 
 Add tests for any change in behavior. A bug fix should include a test that fails without the fix.
+The zsh completion tests drive a real zsh. Without zsh they skip, except in CI, where they fail.
 
 ## Add a tool to the registry
 

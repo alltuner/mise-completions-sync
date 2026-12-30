@@ -33,6 +33,10 @@ jobs:
       - name: Build
         run: cargo build --release
 
+      # The zsh completion tests drive a real zsh.
+      - name: Install zsh
+        run: sudo apt-get update -q && sudo apt-get install -y -q zsh
+
       - name: Test
         run: cargo test
 
