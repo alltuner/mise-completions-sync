@@ -193,9 +193,11 @@ mod tests {
         let completer = completer
             .map(|c| format!("zstyle ':completion:*' completer {c}\n"))
             .unwrap_or_default();
+        // `-u`: compaudit can flag temp folders as insecure, and its prompt would
+        // swallow the typed line.
         let zshrc = format!(
             "fpath=({dirs} $fpath)\n\
-             autoload -Uz compinit && compinit -D\n\
+             autoload -Uz compinit && compinit -u -D\n\
              FUNCNEST=50\n\
              {completer}\
              _mcs_test_tab() {{ _main_complete; print -r -- $compstate[nmatches] > '{log}'; }}\n\
@@ -230,8 +232,8 @@ mod tests {
                       _mcsfx_src_impl() { compadd alpha beta }\n\
                       compdef _mcsfx_src_impl mcsfx_src\n";
         let fpath: Fpath = &[&[("_mcsfx_src", output)]];
-        if let Some((matches, _)) = zsh_first_tab("registers", fpath, None, "mcsfx_src ") {
-            assert_eq!(matches, 2);
+        if let Some((matches, terminal)) = zsh_first_tab("registers", fpath, None, "mcsfx_src ") {
+            assert_eq!(matches, 2, "{terminal}");
         }
     }
 
@@ -239,8 +241,8 @@ mod tests {
     fn test_zsh_file_that_only_defines_its_function_completes_on_first_tab() {
         let output = "#compdef mcsfx_fn\n\nfunction _mcsfx_fn {\n  compadd one two\n}\n";
         let fpath: Fpath = &[&[("_mcsfx_fn", output)]];
-        if let Some((matches, _)) = zsh_first_tab("defines", fpath, None, "mcsfx_fn ") {
-            assert_eq!(matches, 2);
+        if let Some((matches, terminal)) = zsh_first_tab("defines", fpath, None, "mcsfx_fn ") {
+            assert_eq!(matches, 2, "{terminal}");
         }
     }
 
@@ -251,8 +253,8 @@ mod tests {
                       _mcsfx_self() { compadd -2 -V self -- x y z }\n\
                       if [ \"$funcstack[1]\" = \"_mcsfx_self\" ]; then _mcsfx_self \"$@\"; fi\n";
         let fpath: Fpath = &[&[("_mcsfx_self", output)]];
-        if let Some((matches, _)) = zsh_first_tab("self", fpath, None, "mcsfx_self ") {
-            assert_eq!(matches, 3);
+        if let Some((matches, terminal)) = zsh_first_tab("self", fpath, None, "mcsfx_self ") {
+            assert_eq!(matches, 3, "{terminal}");
         }
     }
 
@@ -262,7 +264,7 @@ mod tests {
         let own = "#compdef mcsfx_b\n_arguments '1: :(run tool)'\n";
         let fpath: Fpath = &[&[("_mcsfx_a", both)], &[("_mcsfx_b", own)]];
         if let Some((matches, terminal)) = zsh_first_tab("claims", fpath, None, "mcsfx_b zzz") {
-            assert_eq!(matches, 0);
+            assert_eq!(matches, 0, "{terminal}");
             assert!(!terminal.contains("maximum nested"), "{terminal}");
         }
     }
@@ -272,8 +274,10 @@ mod tests {
         let output = "#compdef mcsfx_plain\n_arguments '1: :(alpha)'\n";
         let fpath: Fpath = &[&[("_mcsfx_plain", output)]];
         let completer = Some("_complete _approximate");
-        if let Some((matches, _)) = zsh_first_tab("status", fpath, completer, "mcsfx_plain alpah") {
-            assert_eq!(matches, 1);
+        if let Some((matches, terminal)) =
+            zsh_first_tab("status", fpath, completer, "mcsfx_plain alpah")
+        {
+            assert_eq!(matches, 1, "{terminal}");
         }
     }
 
