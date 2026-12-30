@@ -14,7 +14,7 @@ pub fn completion_filename(shell: &str, tool: &str) -> String {
     }
 }
 
-/// Appended to every zsh completion file.
+/// Appended to the zsh completion files generated from a tool's command.
 ///
 /// A zsh completion file in fpath is the body of an autoloaded function: the
 /// first Tab runs it, and it must produce the matches itself. Some tools print a
@@ -22,18 +22,37 @@ pub fn completion_filename(shell: &str, tool: &str) -> String {
 /// `function _bw {...}`): run as the autoloaded body, it defines or registers
 /// its completer but never calls it, so the first Tab completes nothing.
 ///
-/// This calls the completer the script registered for the command, or else
-/// `_<command>`, when that is a function other than the one running. Scripts
-/// that already complete when autoloaded (cobra's `funcstack` check, plain
-/// `_arguments` bodies) leave the command mapped to the running function, so
-/// they are not called twice.
+/// When the script added no matches, this calls the completer it registered for
+/// the command, or else `_<command>`:
+///
+/// - If that is the running function and the script redefined it (its body no
+///   longer holds this snippet), the script only defined the completer, so it is
+///   called. The new body has no snippet, so the call cannot recurse.
+/// - A function already on `funcstack` is never called otherwise. Two files that
+///   claim the same command would call each other until zsh's nesting limit.
+///
+/// Scripts that call their completer when autoloaded (cobra and clap's
+/// `funcstack` check, plain `_arguments` bodies) have added matches by then, so
+/// they are not called twice. At a position with no matches they are, which only
+/// repeats work that found nothing.
+///
+/// Bundled files (`bundled = true`) are copied as they are: tools ship them to be
+/// autoloaded from fpath.
 const ZSH_AUTOLOAD_SHIM: &str = r#"
 # Added by mise-completions-sync: call the completer when this script was
 # written to be sourced and so only defined or registered it.
-if [[ -n ${service-} ]]; then
+if [[ -n ${service-} ]] && (( ! ${compstate[nmatches]:-0} )); then
   local __mcs_fn=${_comps[$service]-}
   [[ $__mcs_fn == ${funcstack[1]} ]] && __mcs_fn=_$service
-  if [[ $__mcs_fn != ${funcstack[1]} ]] && (( ${+functions[$__mcs_fn]} )); then
+  if [[ $__mcs_fn == ${funcstack[1]} ]]; then
+    # Call the running function only if the script redefined it: the new body
+    # has no shim, so it cannot recurse.
+    [[ ${functions[$__mcs_fn]} == *__mcs_fn* ]] && __mcs_fn=
+  elif (( ${funcstack[(Ie)$__mcs_fn]} )); then
+    # Already running: two files claim this command.
+    __mcs_fn=
+  fi
+  if [[ -n $__mcs_fn ]] && (( ${+functions[$__mcs_fn]} )); then
     $__mcs_fn "$@"
   fi
 fi
@@ -98,6 +117,20 @@ mod tests {
         let text = String::from_utf8(contents).unwrap();
         assert!(text.starts_with("#compdef gog\ncompdef _gog gog\n"));
         assert!(text.ends_with(ZSH_AUTOLOAD_SHIM));
+    }
+
+    #[test]
+    fn test_zsh_output_ending_in_newline_gets_no_extra_line() {
+        let output = b"#compdef bw\nfunction _bw {\n  _arguments\n}\n";
+        let mut expected = output.to_vec();
+        expected.extend_from_slice(ZSH_AUTOLOAD_SHIM.as_bytes());
+        assert_eq!(completion_contents("zsh", output), expected);
+    }
+
+    #[test]
+    fn test_zsh_shim_keeps_compdef_on_the_first_line() {
+        let contents = completion_contents("zsh", b"#compdef uv uvx\n_arguments\n");
+        assert!(contents.starts_with(b"#compdef uv uvx\n"));
     }
 
     #[test]
