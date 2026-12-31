@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.30](https://github.com/alltuner/mise-completions-sync/compare/v0.5.29...v0.5.30) (2026-12-31)
+
+
+### Bug Fixes
+
+* **zsh:** call completers that source-style scripts only register ([#255](https://github.com/alltuner/mise-completions-sync/issues/255)) ([edd3049](https://github.com/alltuner/mise-completions-sync/commit/edd3049e242f931e903f12eb7e1a68647a6ae61a))
+
+
+### Miscellaneous Chores
+
+* **deps:** update rust dependencies ([#258](https://github.com/alltuner/mise-completions-sync/issues/258)) ([47912a0](https://github.com/alltuner/mise-completions-sync/commit/47912a0d7216b2a350b0bd2b07b8dc3e8d77bf73))
+
 ## [0.5.29](https://github.com/alltuner/mise-completions-sync/compare/v0.5.28...v0.5.29) (2026-12-29)
 
 
