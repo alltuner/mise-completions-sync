@@ -1,6 +1,9 @@
 # ABOUTME: Short texts that open a version on the changelog page, written by hand for the releases that need one.
 # ABOUTME: The key is the version without "v". The build fails if the changelog has no such version.
 
+"0.5.30": |
+  In zsh, the first Tab press now completes for tools whose completion script only registers its completer. Before, it completed nothing until the second press. Thanks to shbernal for the fix.
+
 "0.5.26": |
   `misecompsync export --mise-config` now also writes entries that set environment variables and entries for the completion files a tool ships, and it needs mise 2026.12.20 or newer. The new guide "Move to mise's own completions" shows who can let mise load their completions, and how.
 
