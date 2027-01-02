@@ -46,6 +46,8 @@ Moving costs one line of config for each tool that mise does not complete by sho
 
    The command prints a completion script when mise can complete the tool. When it cannot, it says why.
 
+   mise 2026.12.22 added bun, just, killport, npm, pdm, pkl, poetry, tldr (from tlrc), yazi and zoxide to the tools it completes by shorthand. Remove any `[completions]` entry you wrote for them: your entry still wins over the registry default.
+
 5. **Write an entry for the rest.** A tool that you install with an explicit backend (`aqua:...`, `github:...`, `cargo:...`) gets no registry default. Some tools installed by shorthand have none either. `misecompsync export --mise-config` prints a `[completions]` table for the installed tools that mise does not complete yet, with the commands from this tool's registry:
 
    ```sh
@@ -54,10 +56,7 @@ Moving costs one line of config for each tool that mise does not complete by sho
 
    ```toml
    [completions]
-   bun = { run = "bun completions", env = { SHELL = "{shell}" }, shells = ["bash", "zsh", "fish"] }
    hyperfine = { files = { bash = "autocomplete/hyperfine.bash", zsh = "autocomplete/_hyperfine", fish = "autocomplete/hyperfine.fish" } }
-   just = { run = "just --completions {shell}", shells = ["bash", "zsh", "fish"] }
-   zoxide = { files = { bash = "completions/zoxide.bash", zsh = "completions/_zoxide", fish = "completions/zoxide.fish" } }
    ```
 
    Paste the table into your global mise config, `~/.config/mise/config.toml`. Put the scope flag before the command to limit it, as in `misecompsync --global export --mise-config`. A second run after you paste prints the same table, because `export` sets your own `[completions]` aside when it asks mise. A line that starts with `#` names a command that mise cannot run, and says why.
@@ -65,7 +64,7 @@ Moving costs one line of config for each tool that mise does not complete by sho
 6. **Check it.** For each command in the table, run:
 
    ```sh
-   mise completion zsh --tool just
+   mise completion zsh --tool hyperfine
    ```
 
    Each must print a script and exit 0. Then open a new shell and press Tab after a command. mise reads the script when you press Tab.
@@ -97,7 +96,7 @@ mise covers these cases too, with a `[completions]` entry or a stub file.
 - **Shims without `mise activate`.** mise loads completions through shell activation. Without it, write a small stub file for each command, once:
 
   ```sh
-  mise completion zsh --tool just --install
+  mise completion zsh --tool hyperfine --install
   ```
 
   The stub asks mise for the script when you press Tab, so it follows the version that is active. Run the command again for each tool and each shell. mise does not edit your shell startup file. It prints the line to add. Use the entry's command name for `--tool`. See [Manual setup without shell activation](https://mise.jdx.dev/dev-tools/packslip-resources.html#manual-setup-without-shell-activation).
