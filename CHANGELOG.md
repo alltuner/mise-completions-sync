@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.31](https://github.com/alltuner/mise-completions-sync/compare/v0.5.30...v0.5.31) (2027-01-02)
+
+
+### Miscellaneous Chores
+
+* **deps:** update rust crate thiserror to v2.0.30 ([#261](https://github.com/alltuner/mise-completions-sync/issues/261)) ([1735029](https://github.com/alltuner/mise-completions-sync/commit/17350296458274869aa532453e8d9db9d6959c58))
+* **deps:** update rust crate thiserror to v2.0.31 ([#262](https://github.com/alltuner/mise-completions-sync/issues/262)) ([a89eead](https://github.com/alltuner/mise-completions-sync/commit/a89eead5642a7f0d2e8a672606978ef41096979e))
+* **deps:** update rust crate thiserror to v2.0.32 ([#263](https://github.com/alltuner/mise-completions-sync/issues/263)) ([837ff7e](https://github.com/alltuner/mise-completions-sync/commit/837ff7e0998525ec9fee742d751fa4a34536e367))
+
+
+### Documentation Updates
+
+* mise 2026.12.22 completes bun, just, zoxide and more by shorthand ([#264](https://github.com/alltuner/mise-completions-sync/issues/264)) ([a079ca4](https://github.com/alltuner/mise-completions-sync/commit/a079ca49fc9e14118b150142965a0502f57ff7ca))
+* open 0.5.30 on the changelog page with a short text ([#259](https://github.com/alltuner/mise-completions-sync/issues/259)) ([2933d00](https://github.com/alltuner/mise-completions-sync/commit/2933d00d649dabac6e30c86f0e4e5a45c0f31f5a))
+
 ## [0.5.30](https://github.com/alltuner/mise-completions-sync/compare/v0.5.29...v0.5.30) (2026-12-31)
 
 
